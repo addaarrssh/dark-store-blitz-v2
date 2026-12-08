@@ -12,6 +12,9 @@
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), vm = require('vm');
 const Game = require('./game.js');
 const Orders = require('./orders.js');
+// Casual games (solo / friends + AI). Fully separate from the live game below; ARCADE=0 switches them off.
+const Rooms = require('./rooms.js');
+const ARCADE = process.env.ARCADE !== '0';
 
 // Which orders are played: the secret competition set if one was given, otherwise the public practice set (see orders.js).
 let ORDERS;
@@ -866,6 +869,7 @@ function hostAct(a, b) {
 function act(b, who) {
   tick();
   const a = typeof b.a === 'string' ? b.a : '';
+  if (Rooms.handles(a)) return ARCADE ? Rooms.act(b, who.ip) : JSON.stringify(fail('Casual games are switched off on this server.'));
   if (a === 'join') return JSON.stringify(join(b, who));
   if (a === 'hlogin') return JSON.stringify(hlogin(b, who.ip, who.local));
   const k = typeof b.k === 'string' ? b.k : '';
@@ -932,6 +936,10 @@ const FILES = {
   '/player.js': ['public/player.js', 'text/javascript'], '/player.css': ['public/player.css', 'text/css'],
   '/host.js': ['public/host.js', 'text/javascript'], '/host.css': ['public/host.css', 'text/css']
 };
+if (ARCADE) Object.assign(FILES, {
+  '/arcade.js': ['public/arcade.js', 'text/javascript'],
+  '/arcade-engine.js': ['public/arcade-engine.js', 'text/javascript']
+});
 function text(res, code, msg, extra) {
   res.writeHead(code, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, extra));
   res.end(msg);
@@ -1083,6 +1091,7 @@ server.listen(PORT, '0.0.0.0', () => {
       for (const m of [badHost, badTeam, badName]) prune(m);
     }, 60000)
   ];
+  if (ARCADE) Rooms.start();
   const urls = lanUrls();
   console.log('\n  DARK STORE BLITZ is running. Keep this window open.\n');
   console.log('  Organiser screen (this laptop):  http://localhost:' + PORT + '/host');
@@ -1112,6 +1121,7 @@ function stop() {                    // Ctrl + C: save first, then hang up polit
   stopping = true;
   saveNow();
   for (const t of timers) clearInterval(t);
+  Rooms.stop();
   for (const s of Array.from(hostStreams)) { try { s.res.end(); } catch (e) {} }
   for (const x of live.values()) for (const s of x.streams) { try { s.res.end(); } catch (e) {} }
   console.log('\n  Game saved. Bye!\n');

@@ -284,18 +284,26 @@
   }
 
   // ------------------------------------------------------------------ connection
-  function start(m) {
+  function start(m, adapter) {
     me = m; V = null; cache = {}; scShown = null; boardSig = ''; rvKey = ''; finalFx = false; lastRouteSig = null; lastCtx = '';
     rankSeen = -1; traceSig = '';
     $('board').innerHTML = '';
     show('join', false); show('app', false); show('wait', true);
     $('wait').textContent = 'Connecting…';
     held = false;
-    conn = K.connect({ key: m.k, role: 'player', onView: onView, onStatus: onStatus, onGone: onGone, onHold: onHold });
+    // adapter: a casual game (arcade.js) feeds this same screen; without one it is the live event as always
+    var cbs = { key: m.k, role: 'player', onView: onView, onStatus: onStatus, onGone: onGone, onHold: onHold };
+    conn = adapter ? adapter(cbs) : K.connect(cbs);
     wakeSync();
+  }
+  // back to the home screen (casual games, or "Other ways to play")
+  function toHome(note) {
+    showJoin(note);
+    if (window.Arcade) window.Arcade.home(note);
   }
   function onGone() {
     conn = null;
+    if (me && me.arc) { toHome('That game has closed. Start a new one.'); return; }
     keyStore.clear();
     showJoin('Your team is not in the game any more. The organiser removed it or started a new game. Join again.');
   }
@@ -320,6 +328,7 @@
     if (!v || !v.team) return;
     var prev = V;
     V = v;
+    if (window.Arcade) window.Arcade.onView(v);
     changes(prev, v);
     checkRank(v);
     if (!prev) { show('wait', false); show('app', true); }
@@ -955,12 +964,14 @@
   // ------------------------------------------------------------------ taps
   function onAct(act, el) {
     var v = V, p, d, R;
+    if (act === 'home') { toHome(''); return; }
     if (act === 'promo') { hidePromo(); return; }
     if (act === 'rules') { ui.sheet = ui.sheet === 'rules' ? null : 'rules'; if (ui.sheet) ui.sel = null; render(); if (!v) renderSheet(); return; }
     if (act === 'close') { ui.sheet = null; ui.sel = null; ui.pick = null; render(); return; }
     if (act === 'mute') { K.mute(!K.mute()); if (!K.mute()) K.sound('pop'); renderSheet(); return; }
     if (act === 'oknew') { ui.newTeam = null; render(); return; }
     if (act === 'leave') {
+      if (me && me.arc) { if (window.Arcade) window.Arcade.leave(); return; }
       if (!window.confirm('Leave team "' + (me ? me.name : '') + '" on this phone? Your team stays in the game. You can join it again with the same name and PIN.')) return;
       keyStore.clear();
       ui.newTeam = null;
@@ -1037,7 +1048,8 @@
   }
   clockH = K.clock($('tm'), function () { return V; }, { hurry: 10, sound: true, onZero: function () { setTimeout(zeroCheck, 1200); setTimeout(zeroCheck, 4000); } });
   setInterval(tickFlags, 250);
+  window.PlayerApp = { start: start, showJoin: showJoin, toHome: toHome };
   var saved = keyStore.get();
-  if (saved && typeof saved.k === 'string' && saved.k) start({ k: saved.k, name: saved.name || '' });
-  else showJoin('');
+  if (saved && typeof saved.k === 'string' && saved.k) start({ k: saved.k, name: saved.name || '' });   // a live-event phone comes straight back
+  else if (!(window.Arcade && window.Arcade.boot())) showJoin('');
 })();

@@ -29,6 +29,7 @@ Stop with `Ctrl + C`. The game is saved first.
 | `HOST_PIN` | 6 random digits, kept in the save file | The organiser PIN. Set it yourself so you know it before the event. |
 | `SAVE_FILE` | `blitz-save.json` next to `server.js` | Where the game is saved. |
 | `TEAMS_PER_ADDRESS` | `5` | How many NEW teams one phone may create. `0` = no limit. The game laptop itself is never limited. |
+| `ARCADE` | `1` | `0` switches off solo and friends games, the room API and `/arcade-engine.js`. Use it on event day if you want no route solver served at all. |
 
 Example:
 

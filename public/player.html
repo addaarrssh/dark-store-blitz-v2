@@ -11,6 +11,46 @@
 </head>
 <body>
 
+<!-- 0. home: how do you want to play? (drawn by arcade.js; the live event join form below is unchanged) -->
+<section id="home" class="join home" hidden>
+  <h1 class="logo">Dark Store Blitz</h1>
+  <p>Stock a tiny store. Walk the orders. Less walking, more points.</p>
+  <p id="homeNote" class="alert" hidden></p>
+  <div id="homeModes" class="modes">
+    <button type="button" class="mode" data-arc="solo"><b>🤖 Play solo vs AI</b><span>Starts right away. Keeps working without a connection once this page is open.</span></button>
+    <button type="button" class="mode" data-arc="friends"><b>👥 Play with friends + AI</b><span>Make a room, share the code. AI teams fill the empty spots.</span></button>
+    <button type="button" class="mode dark" data-arc="live"><b>🏆 Join live event</b><span>The organiser's competition on the big screen.</span></button>
+  </div>
+  <form id="arcForm" class="arcform card" autocomplete="off" novalidate hidden>
+    <h2 id="arcTitle">Solo vs AI</h2>
+    <label class="field">Your team name
+      <input id="aName" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false">
+    </label>
+    <div id="arcJoin" class="arcjoin" hidden>
+      <label class="field">Room code from a friend
+        <input id="aCode" maxlength="6" autocapitalize="characters" spellcheck="false" placeholder="for example K7QM">
+      </label>
+      <button type="button" class="btn2 wide" data-arc="joincode">Join this room</button>
+      <p class="or">or make your own room</p>
+    </div>
+    <div class="opts">
+      <label class="field">Teams in the game <select id="aSize"></select></label>
+      <label class="field">AI level
+        <select id="aDiff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+      </label>
+      <label class="field">Orders
+        <select id="aRounds"><option value="5">5 · Quick Blitz</option><option value="8">8</option><option value="12">12</option><option value="16">16 · Full match</option></select>
+      </label>
+      <label class="field">Round 1 (stocking)
+        <select id="aLayout"><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option><option value="600">10 min</option></select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="aAuto" checked> Next order starts by itself</label>
+    <button class="btn wide" id="aGo" type="submit">Start</button>
+    <button type="button" class="link" data-arc="back">← Back</button>
+  </form>
+</section>
+
 <!-- 1. join form (shown when this phone has no team yet) -->
 <form id="join" class="join" autocomplete="off" novalidate hidden>
   <h1 class="logo">Dark Store Blitz</h1>
@@ -24,6 +64,7 @@
   </label>
   <button class="btn wide" id="jBtn" type="submit">Join the game</button>
   <p class="tip">Teammates join on their own phones with the same team name and the same PIN.</p>
+  <button type="button" class="link" data-act="home">← Other ways to play</button>
 </form>
 
 <!-- 2. waiting for the first answer from the server -->
@@ -46,6 +87,7 @@
   </div>
 
   <main class="pl">
+    <div id="arcBar" class="arcbar" hidden></div>
     <div id="rCrisis" class="rg"></div>
     <div id="rHead" class="rg"></div>
 
@@ -96,6 +138,7 @@
 <script src="/game.js"></script>
 <script src="/kit.js"></script>
 <script src="/kit3d.js"></script>
+<script src="/arcade.js"></script>
 <script src="/player.js"></script>
 </body>
 </html>

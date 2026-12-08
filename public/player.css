@@ -311,3 +311,38 @@ body.noscroll{overflow:hidden}
 /* hand-in: the card lands like a stamp */
 .handed h2{animation:pl-stamp .55s var(--spring) both}
 @keyframes pl-stamp{0%{transform:scale(2.4) rotate(-10deg);opacity:0}100%{transform:none;opacity:1}}
+
+
+/* =====================================================================
+   v2.2 additions: home screen, casual-game settings, room control strip
+   ===================================================================== */
+.home .modes{display:grid;gap:12px}
+.mode{display:block;width:100%;text-align:left;background:var(--paper);border:3px solid var(--ink);border-radius:var(--r-lg);box-shadow:5px 5px 0 var(--ink);padding:15px 16px;transition:transform .14s var(--ease),box-shadow .14s var(--ease)}
+.mode b{display:block;font:800 24px/1 var(--disp);margin-bottom:6px}
+.mode span{font-size:14px;line-height:1.35}
+.mode.dark{background:linear-gradient(155deg,#23232C,var(--ink) 70%);color:#fff;box-shadow:5px 5px 0 var(--rush)}
+.mode.dark b{color:var(--tape)}
+@media (hover:hover) and (pointer:fine){.mode:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}.mode.dark:hover{box-shadow:7px 7px 0 var(--rush)}}
+.mode:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink);transition-duration:.06s}
+.arcform{display:grid;gap:14px}
+.arcform>*+*{margin-top:0}
+.arcform h2{font-size:30px}
+.arcform .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arcform .opts .field{font-size:14px}
+.arcform .opts select{font-size:17px;padding:11px 10px}
+.arcjoin{display:grid;gap:10px;padding-bottom:12px;border-bottom:2px dashed var(--ink)}
+.arcjoin .or{text-align:center;font-weight:700;font-size:14px;opacity:.75}
+.check{display:flex;align-items:center;gap:10px;font-weight:600}
+.check input{width:22px;height:22px;accent-color:var(--ink)}
+.arcform .link{justify-self:center}
+@media (max-width:360px){.arcform .opts{grid-template-columns:1fr}}
+
+.arcbar{background:var(--paper);border:3px solid var(--ink);border-radius:var(--r-lg);box-shadow:5px 5px 0 var(--ink);padding:11px 13px;display:grid;gap:8px;animation:kit-rise .4s var(--ease-out) both}
+.arc-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;font:800 19px/1.1 var(--disp)}
+.arc-code{background:var(--ink);color:var(--tape);padding:2px 8px;border-radius:6px;letter-spacing:.12em;box-shadow:2px 2px 0 var(--rush)}
+.arc-meta{font:600 13px var(--body);opacity:.75}
+.arc-people{font-weight:700;font-size:14px}
+.arc-people em{font-style:normal;background:var(--tape);border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.arc-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.arc-btns .link{margin-left:auto;padding:10px 2px;min-height:44px}
+.arc-btns .btn,.arc-btns .btn2{min-height:44px}
