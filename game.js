@@ -68,7 +68,15 @@
     return out;
   }
   function where(layout, p) { for (var k in layout) if (layout[k] && layout[k].p === p) return k; return null; }
-  function product(n) { return PRODUCTS[n - 1]; }
+  // A casual match (solo / friends) may bring its own 24 products: set = {id, products:[{n,name,tag,emoji,food}], apart:[n1,n2]}.
+  // The live event never has a set, so there everything is the classic list above, exactly as before.
+  // use(set) is for the browser only (one match per screen). The server always passes the set as an argument.
+  var CUR = null;
+  function use(set) { CUR = set && set.products && set.products.length === PRODUCTS.length ? set : null; }
+  function current() { return CUR; }
+  function list(set) { set = set && set.products ? set : CUR; return set ? set.products : PRODUCTS; }
+  function apart(set) { set = set && set.products ? set : CUR; return set ? (set.apart || null) : [6, 9]; }
+  function product(n, set) { return list(set)[n - 1]; }
 
   function pathTo(from, to, rule) {       // shortest legal walk between two walkway squares, or null
     if (from === to) return [from];
@@ -140,7 +148,7 @@
   /*</server-only>*/
 
   // Returns a problem in words, or null if the route is fine.
-  function checkRoute(layout, items, route, rule) {
+  function checkRoute(layout, items, route, rule, set) {
     if (!Array.isArray(route) || route.length < 3 || route.length > 400) return 'That route is empty.';
     if (route[0] !== START || route[route.length - 1] !== START) return 'A route must start and end at ' + START + '.';
     for (var i = 1; i < route.length; i++) {
@@ -148,26 +156,30 @@
     }
     var pk = pickedOf(route, items, layout, rule);
     for (i = 0; i < items.length; i++) {
-      if (!where(layout, items[i])) return product(items[i]).name + ' was never stocked.';
-      if (!pk[items[i]]) return 'You have not picked up ' + product(items[i]).name + '.';
+      if (!where(layout, items[i])) return product(items[i], set).name + ' was never stocked.';
+      if (!pk[items[i]]) return 'You have not picked up ' + product(items[i], set).name + '.';
     }
     return null;
   }
 
-  function penalties(layout) {            // [{pts, why}] for one team's layout
-    var out = [], cell, it, k, p;
+  function penalties(layout, set) {       // [{pts, why}] for one team's layout. set: the products of a casual match, or nothing
+    var L = list(set), classic = L === PRODUCTS, pair = apart(set), out = [], cell, it, k, p, food;
     for (cell in layout) {
-      it = layout[cell]; k = kindOf(cell); p = product(it.p);
+      it = layout[cell]; k = kindOf(cell); p = L[it.p - 1];
+      if (!p) continue;
+      food = classic ? NOT_FOOD.indexOf(it.p) < 0 : p.food !== false;
       if (p.tag === 'COLD' && k !== 'cold') out.push({ pts: PENALTY.cold, why: p.name + ' is cold but not in J1 to J3' });
       if (p.tag === 'CHEMICAL' && k !== 'chem') out.push({ pts: PENALTY.chemical, why: p.name + ' is a chemical but not in J8 to J10' });
-      if (k === 'chem' && NOT_FOOD.indexOf(it.p) < 0) out.push({ pts: PENALTY.foodInChem, why: p.name + ' is food in the chemical zone' });
+      if (k === 'chem' && food) out.push({ pts: PENALTY.foodInChem, why: p.name + ' is food in the chemical zone' });
       if (p.tag === 'HEAVY' && it.l !== 'B') out.push({ pts: PENALTY.heavy, why: p.name + ' is heavy but not on the bottom level' });
       if (p.tag === 'FRAGILE' && it.l === 'B') out.push({ pts: PENALTY.fragile, why: p.name + ' is fragile but on the bottom level' });
     }
-    var e = where(layout, 6), a = where(layout, 9);
+    var e = pair ? where(layout, pair[0]) : null, a = pair ? where(layout, pair[1]) : null;
     if (e && a) {
       var q1 = rc(e), q2 = rc(a);
-      if (Math.abs(q1[0] - q2[0]) + Math.abs(q1[1] - q2[1]) === 1) out.push({ pts: PENALTY.eggsAtta, why: 'Eggs are next to Atta' });
+      if (Math.abs(q1[0] - q2[0]) + Math.abs(q1[1] - q2[1]) === 1) {
+        out.push({ pts: PENALTY.eggsAtta, why: classic ? 'Eggs are next to Atta' : L[pair[0] - 1].name + ' is next to ' + L[pair[1] - 1].name });
+      }
     }
     return out;
   }
@@ -183,23 +195,23 @@
   function tripsOf(R, mode) { return !R.double ? [R.items] : mode === 'B' ? [R.a.concat(R.b)] : [R.a, R.b]; }
 
   // sub = {route, route2, mode}. Returns {err} or {meters, score, mode, route, route2}. Bonuses are added by the server.
-  function scoreSubmission(R, layout, sub) {
+  function scoreSubmission(R, layout, sub, set) {
     var mult = R.mult || 1, why, meters = 0, score = 0;
     sub = sub || {};
     if (!R.double) {
-      if ((why = checkRoute(layout, R.items, sub.route, R))) return { err: why };
+      if ((why = checkRoute(layout, R.items, sub.route, R, set))) return { err: why };
       meters = sub.route.length - 1;
       return { meters: meters, score: pts(meters) * mult, mode: null, route: sub.route.slice(), route2: null };
     }
     if (sub.mode === 'B') {
-      if ((why = checkRoute(layout, R.a.concat(R.b), sub.route, R))) return { err: why };
+      if ((why = checkRoute(layout, R.a.concat(R.b), sub.route, R, set))) return { err: why };
       meters = cartMeters(sub.route.length - 1);
       return { meters: meters, score: cartPts(meters) * mult, mode: 'B', route: sub.route.slice(), route2: null };
     }
     var pairs = [[R.a, sub.route], [R.b, sub.route2]], kept = [null, null], any = false, i;
     for (i = 0; i < 2; i++) {
       if (pairs[i][1] == null || missing(pairs[i][0], layout).length) continue;      // a skipped trip scores 0
-      if ((why = checkRoute(layout, pairs[i][0], pairs[i][1], R))) return { err: why };
+      if ((why = checkRoute(layout, pairs[i][0], pairs[i][1], R, set))) return { err: why };
       meters += pairs[i][1].length - 1; score += pts(pairs[i][1].length - 1); kept[i] = pairs[i][1].slice(); any = true;
     }
     if (!any) return { err: 'Finish at least one trip first.' };
@@ -232,6 +244,6 @@
     kind: kind, kindOf: kindOf, cid: cid, rc: rc, validCell: validCell, placeable: placeable, isBlocked: isBlocked, walk: walk,
     steps: steps, spots: spots, where: where, product: product, pathTo: pathTo, pickedOf: pickedOf, missing: missing, isDone: isDone,
     solve: solve, checkRoute: checkRoute, penalties: penalties, pts: pts, cartMeters: cartMeters, cartPts: cartPts, tripsOf: tripsOf,
-    scoreSubmission: scoreSubmission, bestFor: bestFor
+    scoreSubmission: scoreSubmission, bestFor: bestFor, use: use, current: current, list: list, apart: apart
   };
 });

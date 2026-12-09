@@ -48,7 +48,7 @@ function act(b, ip) {
     if (mine >= PER_ADDRESS) return fail('This phone already has ' + mine + ' open rooms. Finish one first.');
     const code = rooms.size < MAX_ROOMS ? newCode() : null;
     if (!code) return fail('The server is busy. Try again in a few minutes, or play solo.');
-    const m = new Arcade.Match({ code, size: b.size, diff: b.diff, rounds: b.rounds, layoutSecs: b.layoutSecs, orderSecs: b.orderSecs, auto: b.auto !== false });
+    const m = new Arcade.Match({ code, size: b.size, diff: b.diff, rounds: b.rounds, layoutSecs: b.layoutSecs, orderSecs: b.orderSecs, auto: b.auto !== false, pack: b.pack === 'classic' ? 'classic' : undefined });
     const room = { code, m, ip, last: Date.now(), keys: new Set() };
     const out = enter(room, b.name);
     if (JSON.parse(out).ok) rooms.set(code, room);
@@ -70,7 +70,13 @@ function act(b, ip) {
   if (a === 'rctl') { const err = room.m.control(team, b.op); return err ? fail(err) : reply(room, team); }
   if (a === 'rleave') {
     keys.delete(b.k); room.keys.delete(b.k); room.last = Date.now();
+    team.gone = true;                                    // a player who left no longer holds up the order
     if (!room.keys.size) drop(room);
+    else if (team.id === room.m.hostId) {
+      // the player who made the room has left: the controls go to somebody who is still in
+      const next = keys.get(room.keys.values().next().value);
+      if (next && next.team) { room.m.hostId = next.team.id; room.m.touch(); }
+    }
     return JSON.stringify({ ok: true });
   }
   return fail('Unknown action.');

@@ -346,3 +346,7 @@ body.noscroll{overflow:hidden}
 .arc-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .arc-btns .link{margin-left:auto;padding:10px 2px;min-height:44px}
 .arc-btns .btn,.arc-btns .btn2{min-height:44px}
+
+/* v3: product labels in casual matches (solo / friends). The live event never shows them. */
+.ptag{display:inline-block;font:800 10px/1 var(--disp);letter-spacing:.06em;padding:3px 6px;border:1.5px solid var(--ink);border-radius:999px;vertical-align:middle;white-space:nowrap;color:#000}
+.pt-cold{background:var(--ice)}.pt-chemical{background:var(--chem)}.pt-fragile{background:#fff}.pt-heavy{background:#ddd}

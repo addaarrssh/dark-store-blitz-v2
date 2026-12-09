@@ -28,7 +28,7 @@
   var HOLD_TEXT = 'The game server restarted. Wait a moment: the organiser is bringing the game back.';
   var lastRouteSig = null;
   var rvKey = '', rvTok = 0, rvDone = false, rvCounted = '';
-  var boardSig = '';
+  var boardSig = '', setSig = '';
   var flags = { soon: false, urgent: false };
   var scShown = null, finalFx = false, finalWin = false, clockH = null;
   var wake = null, wakeBusy = false;      // the screen wake lock (keeps the phone awake while the team is in the game)
@@ -46,6 +46,8 @@
   function copyLayout(L) { var o = {}, k; for (k in L) if (Object.prototype.hasOwnProperty.call(L, k)) o[k] = L[k]; return o; }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function signed(n) { return (n > 0 ? '+' : '−') + Math.abs(n); }
+  // In a casual match (solo / friends) every product shows its label. In the live event the phone stays silent, as before.
+  function tagH(p) { return V && V.arc && p && p.tag ? '<span class="ptag pt-' + p.tag.toLowerCase() + '">' + p.tag + '</span>' : ''; }
 
   // the layout as this phone should show it: the server's layout plus changes still on their way
   function eff(v) {
@@ -64,7 +66,8 @@
   function warnCells(L) {
     var out = [], c, one, e, a, q1, q2;
     for (c in L) { one = {}; one[c] = L[c]; if (G.penalties(one).length) out.push(c); }
-    e = G.where(L, 6); a = G.where(L, 9);
+    var ap = G.apart();
+    e = ap ? G.where(L, ap[0]) : null; a = ap ? G.where(L, ap[1]) : null;
     if (e && a) {
       q1 = G.rc(e); q2 = G.rc(a);
       if (Math.abs(q1[0] - q2[0]) + Math.abs(q1[1] - q2[1]) === 1) { if (out.indexOf(e) < 0) out.push(e); if (out.indexOf(a) < 0) out.push(a); }
@@ -79,25 +82,32 @@
   }
   function rlist(items) { return '<ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
   function rulesHtml() {
-    var P = G.PENALTY;
+    var P = G.PENALTY, casual = !!(V && V.arc), heavy = 'Atta', a = 'Eggs', b = 'Atta', ap, hv;
+    if (G.current()) {               // a casual match with its own products: name this match's heavy item and its keep-apart pair
+      hv = G.list().filter(function (p) { return p.tag === 'HEAVY'; }).map(function (p) { return esc(p.name); });
+      heavy = hv.join(' and ') || 'The heavy item';
+      ap = G.apart();
+      a = ap ? esc(G.product(ap[0]).name) : ''; b = ap ? esc(G.product(ap[1]).name) : '';
+    }
+    var stock = [
+      'One product per shelf square. Pick a level: <b>top</b>, <b>middle</b> or <b>bottom</b>.',
+      'Cold items go in <b>J1 to J3</b> only.',
+      'Chemicals go in <b>J8 to J10</b> only. No food there.',
+      heavy + ' is heavy: <b>bottom level</b>.',
+      'Fragile items <b>never</b> on the bottom level.'];
+    if (a) stock.push(a + ' must <b>not</b> sit next to ' + b + '.');
+    stock.push('A product you leave out makes every order with it score <b>0</b>.', 'Everyone in your team can place at the same time. The store is shared.');
+    if (G.current()) stock.unshift('Every game stocks 24 products picked from a pool of 80. Each one shows its label: COLD, CHEMICAL, HEAVY or FRAGILE.');
+    var pens = [['Cold item outside J1 to J3', P.cold], ['Chemical outside J8 to J10', P.chemical], ['Food in the chemical zone', P.foodInChem],
+      [heavy + ' not on the bottom', P.heavy], ['Fragile item on the bottom', P.fragile]];
+    if (a) pens.push([a + ' next to ' + b, P.eggsAtta]);
     return '<div class="rules">' +
       rsec('🏪', 'The job', '<p>You run a tiny dark store. First your team decides where all 24 products go. Then orders come in: walk from <b>START (A3)</b>, collect the items, walk back to START. <b>Less walking, more points.</b></p>', 'lead') +
-      rsec('📦', 'Round 1 · stock your store', rlist([
-        'One product per shelf square. Pick a level: <b>top</b>, <b>middle</b> or <b>bottom</b>.',
-        'Cold items go in <b>J1 to J3</b> only.',
-        'Chemicals go in <b>J8 to J10</b> only. No food there.',
-        'Atta is heavy: <b>bottom level</b>.',
-        'Fragile items <b>never</b> on the bottom level.',
-        'Eggs must <b>not</b> sit next to Atta.',
-        'A product you leave out makes every order with it score <b>0</b>.',
-        'Everyone in your team can place at the same time. The store is shared.'])) +
-      rsec('⚠️', 'Layout penalties', '<ul class="pts">' + [
-        ['Cold item outside J1 to J3', P.cold], ['Chemical outside J8 to J10', P.chemical], ['Food in the chemical zone', P.foodInChem],
-        ['Atta not on the bottom', P.heavy], ['Fragile item on the bottom', P.fragile], ['Eggs next to Atta', P.eggsAtta]
-      ].map(function (x) { return '<li><span>' + x[0] + '</span><b>−' + x[1] + '</b></li>'; }).join('') +
+      rsec('📦', 'Round 1 · stock your store', rlist(stock)) +
+      rsec('⚠️', 'Layout penalties', '<ul class="pts">' + pens.map(function (x) { return '<li><span>' + x[0] + '</span><b>−' + x[1] + '</b></li>'; }).join('') +
         '</ul><p class="note">Counted once, when the layouts lock. They add up.</p>', 'warnsec') +
       playHtml() +
-      '<p class="rules-once"><b>Read these now.</b> Once Round 1 starts, your phone does not show the placing rules or the penalties again, and it does not warn you about a wrong shelf.</p></div>';
+      (casual ? '' : '<p class="rules-once"><b>Read these now.</b> Once Round 1 starts, your phone does not show the placing rules or the penalties again, and it does not warn you about a wrong shelf.</p>') + '</div>';
   }
   // walking, points, bounty, ranks, surprises, showdown: the same text in the rules and in the help
   function playHtml() {
@@ -328,6 +338,10 @@
     if (!v || !v.team) return;
     var prev = V;
     V = v;
+    // a casual match brings its own products; the live event has none (classic list). A new set gets a fresh map.
+    var sg = v.set && v.set.id ? String(v.set.id) : '';
+    G.use(v.set || null);
+    if (sg !== setSig) { setSig = sg; if (map) { map.destroy(); map = null; } lastRouteSig = null; }
     if (window.Arcade) window.Arcade.onView(v);
     changes(prev, v);
     checkRank(v);
@@ -413,7 +427,7 @@
     rk.hidden = lobbyish;
     if (rk.textContent !== rn) rk.textContent = rn;
     if (rk.className !== rcl) rk.className = rcl;
-    var q = $('qBtn'), qt = v.phase === 'lobby' ? 'Rules' : 'Help';
+    var q = $('qBtn'), qt = v.phase === 'lobby' || v.arc ? 'Rules' : 'Help';
     if (q.textContent !== qt) q.textContent = qt;
     var pz = v.pausedLeft > 0;
     $('pz').hidden = !pz;
@@ -516,9 +530,9 @@
     var note = z === 'cold' ? 'Cold zone' : z === 'chem' ? 'Chemical zone' : z === 'spare' ? 'Spare shelf at the back' : 'Shelf';
     var h = '<div class="sheet-head"><h2>' + cell + '</h2><span>' + note + '</span><button type="button" class="x" data-act="close" aria-label="Close">✕</button></div>' +
       '<div class="sheet-body"><p class="pstep">1. Which product goes here?</p><div class="chips">';
-    G.PRODUCTS.forEach(function (p) {
+    G.list().forEach(function (p) {
       var at = G.where(L, p.n), other = at && at !== cell;
-      h += '<button type="button" class="chip' + (other ? ' used' : '') + (ui.pick === p.n ? ' sel' : '') + '" data-act="pick" data-p="' + p.n + '"><b>' + p.n + '</b> ' + p.emoji + ' ' + esc(p.name) + ' ' + K.tagHtml(p) +
+      h += '<button type="button" class="chip' + (other ? ' used' : '') + (ui.pick === p.n ? ' sel' : '') + '" data-act="pick" data-p="' + p.n + '"><b>' + p.n + '</b> ' + p.emoji + ' ' + esc(p.name) + ' ' + tagH(p) +
         (sales && sales[p.n] != null ? '<em>' + esc(sales[p.n]) + ' sold per hour</em>' : '') +
         (other ? '<em>now in ' + at + ', tap to move it here</em>' : at === cell ? '<em>on this shelf now</em>' : '<em>not placed yet</em>') +
         '</button>';
@@ -537,23 +551,24 @@
       '<p class="newteam-btns"><button type="button" class="btn2 small" data-act="oknew">This is right</button><button type="button" class="btn2 small" data-act="leave">Join another team</button></p></div>';
   }
   function layoutParts(v, out) {
-    var L = eff(v), n = Object.keys(L).length, total = G.PRODUCTS.length, left = total - n, sales = v.sales;
+    var L = eff(v), n = Object.keys(L).length, total = G.list().length, left = total - n, sales = v.sales;
     out.head = newTeamHtml(v) + '<p class="kick">Round 1: stock your store<span class="sub">Tap a shelf square, choose the product, then the level.</span></p>' +
+      (v.arc ? '<p class="tip">New products every game. Tap <b>Rules</b> (top right) to see where cold, chemical, heavy and fragile items go.</p>' : '') +
       '<p class="tip dev">📱 ' + plural(v.team.devices || 1, 'phone is', 'phones are') + ' working on the store of <b>' + esc(v.team.name) + '</b>.</p>' +
       '<div class="prog"><b>' + n + ' of ' + total + '</b><span>placed</span><div class="prog-bar"><i style="width:' + Math.round(n / total * 100) + '%"></i></div></div>' +
       (left ? '<p class="leftn' + (flags.urgent ? ' urgent' : '') + '">' + (flags.urgent ? '⏰ Hurry: ' : '') + plural(left, 'product is', 'products are') + ' not placed yet. Orders with ' + (left === 1 ? 'it' : 'them') + ' score 0.</p>'
             : '<p class="leftn">All 24 placed. You can still move things until the time is up.</p>');
     out.cap = '';        // no hints here: the phone never says whether a placement breaks a rule
-    out.foot = '<h3>Your 24 products</h3>' + (sales ? '<p class="tip">The organiser is showing how many of each are sold per hour.</p>' : '') +
-      '<ul class="plist">' + G.PRODUCTS.map(function (p) {
+    out.foot = '<h3>Your 24 products</h3>' + (sales ? '<p class="tip">' + (v.arc ? 'The number is how many are sold per hour. Best sellers are ordered more often, so keep them close to START.' : 'The organiser is showing how many of each are sold per hour.') + '</p>' : '') +
+      '<ul class="plist">' + G.list().map(function (p) {
         var at = G.where(L, p.n);
-        return '<li class="' + (at ? 'in' : '') + '" data-act="prod" data-p="' + p.n + '"><b>' + p.n + '</b><span class="em">' + p.emoji + '</span><span class="nm">' + esc(p.name) + ' ' + K.tagHtml(p) + '</span>' +
+        return '<li class="' + (at ? 'in' : '') + '" data-act="prod" data-p="' + p.n + '"><b>' + p.n + '</b><span class="em">' + p.emoji + '</span><span class="nm">' + esc(p.name) + ' ' + tagH(p) + '</span>' +
           (sales && sales[p.n] != null ? '<em>' + esc(sales[p.n]) + '/hr</em>' : '') + '<u>' + (at ? at + ' ' + lvName(L[at].l) : 'not placed') + '</u></li>';
       }).join('') + '</ul>';
     out.map = { layout: L, rule: null, items: [], route: null, ghost: null, edit: true, sel: ui.sheet === 'place' ? ui.sel : null, warn: null };
   }
   function lockedParts(v, out) {
-    var L = v.team.layout, pl = v.team.penList || [], miss = G.PRODUCTS.filter(function (p) { return !G.where(L, p.n); });
+    var L = v.team.layout, pl = v.team.penList || [], miss = G.list().filter(function (p) { return !G.where(L, p.n); });
     var h = '<div class="card"><h2>Layout locked</h2>';
     h += pl.length ? '<ul class="pens">' + pl.map(function (x) { return '<li><b>−' + x.pts + '</b> ' + esc(x.why) + '</li>'; }).join('') + '</ul><p><b>Penalties: −' + v.team.pen + ' points.</b></p>'
                    : '<p>No penalties. Clean layout.</p>';
@@ -880,7 +895,7 @@
   function renderSheet() {
     var host = $('sheetHost'), html = '', was = cache.sheetKind || null, kind = ui.sheet, body, top = 0, full;
     if (kind === 'place' && (!V || V.phase !== 'layout' || !ui.sel)) kind = ui.sheet = null;
-    if (kind === 'rules') kind = !V || V.phase === 'lobby' ? 'rules' : 'help';
+    if (kind === 'rules') kind = !V || V.phase === 'lobby' || V.arc ? 'rules' : 'help';
     if (kind === 'rules' || kind === 'help') {
       // the full rules only while the game has not started; in every later phase the same button opens the help
       full = kind === 'rules';

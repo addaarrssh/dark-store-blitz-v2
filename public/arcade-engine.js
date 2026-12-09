@@ -108,14 +108,111 @@
     return L;
   }
 
+  // ---------- the product pool ----------
+  // Every casual match stocks 24 products drawn from this pool. The store keeps the classic shape: product numbers 1..24,
+  // the same kind at the same number as the original 24 (3 cold, 3 chemical, 1 heavy, 4 fragile, 4 other non-food, 9 food),
+  // and inside each kind the best seller gets the lowest number. So layouts, routes, scoring and the AI work unchanged.
+  // [name, emoji, kind, how well it sells (orders the products inside a kind), the baskets it belongs in]
+  //   kinds:   FOOD (plain food), FRAGILE, HEAVY, CARE (not food, no label), CHEMICAL, COLD
+  //   baskets: bf breakfast, sn snacks, st staples, dr drinks, fr fresh, tr treats, cl cleaning, pc personal care
+  var POOL = [
+    ['Milk', '🥛', 'FOOD', 100, 'bf st'], ['Maggi', '🍜', 'FOOD', 92, 'sn'], ['Water Bottle', '💧', 'FOOD', 90, 'dr'],
+    ['Coke', '🥤', 'FOOD', 85, 'dr sn'], ['Biscuits', '🍪', 'FOOD', 82, 'sn bf'], ['Potato & Onion', '🥔', 'FOOD', 80, 'fr st'],
+    ['Tomatoes', '🍅', 'FOOD', 78, 'fr'], ['Tea', '🍵', 'FOOD', 75, 'bf dr'], ['Sunflower Oil', '🌻', 'FOOD', 60, 'st'],
+    ['Juice', '🧃', 'FOOD', 58, 'dr bf'], ['Toor Dal', '🥘', 'FOOD', 55, 'st'], ['Ketchup', '🥫', 'FOOD', 52, 'sn st'],
+    ['Salt', '🧂', 'FOOD', 50, 'st'], ['Namkeen', '🥨', 'FOOD', 48, 'sn'], ['Apples', '🍎', 'FOOD', 45, 'fr bf'],
+    ['Mangoes', '🥭', 'FOOD', 44, 'fr tr'], ['Cornflakes', '🌽', 'FOOD', 42, 'bf'], ['Coffee', '☕', 'FOOD', 40, 'bf dr'],
+    ['Carrots', '🥕', 'FOOD', 39, 'fr'], ['Dairy Milk', '🍫', 'FOOD', 38, 'tr sn'], ['Pasta', '🍝', 'FOOD', 36, 'st'],
+    ['Bananas', '🍌', 'FOOD', 35, 'fr bf'], ['Poha', '🍛', 'FOOD', 34, 'bf st'], ['Popcorn', '🍿', 'FOOD', 33, 'sn'],
+    ['Peanuts', '🥜', 'FOOD', 30, 'sn'], ['Lemons', '🍋', 'FOOD', 29, 'fr dr'], ['Green Chillies', '🌶️', 'FOOD', 28, 'fr'],
+    ['Honey', '🍯', 'FOOD', 20, 'bf'], ['Gulab Jamun', '🍮', 'FOOD', 18, 'tr'], ['Almonds', '🌰', 'FOOD', 15, 'sn'],
+
+    ['Bread', '🍞', 'FRAGILE', 95, 'bf'], ['Eggs', '🥚', 'FRAGILE', 75, 'bf'], ['Chips', '🍟', 'FRAGILE', 55, 'sn'],
+    ['Grapes', '🍇', 'FRAGILE', 38, 'fr'], ['Croissant', '🥐', 'FRAGILE', 28, 'bf'], ['Cake', '🍰', 'FRAGILE', 24, 'tr'],
+    ['Strawberries', '🍓', 'FRAGILE', 20, 'fr tr'], ['Pickle Jar', '🥒', 'FRAGILE', 18, 'st'], ['Mushrooms', '🍄', 'FRAGILE', 16, 'fr'],
+    ['Olive Oil', '🍾', 'FRAGILE', 12, 'st'],
+
+    ['Atta 5kg', '🌾', 'HEAVY', 45, 'st'], ['Rice 5kg', '🍚', 'HEAVY', 44, 'st'], ['Water Can 20L', '🚰', 'HEAVY', 40, 'dr'],
+    ['Oil Tin 5L', '🛢️', 'HEAVY', 32, 'st'], ['Watermelon', '🍉', 'HEAVY', 30, 'fr'], ['Sugar 5kg', '🍬', 'HEAVY', 28, 'st'],
+
+    ['Tissue Roll', '🧻', 'CARE', 45, 'cl pc'], ['Handwash', '🧼', 'CARE', 40, 'pc cl'], ['Colgate', '🦷', 'CARE', 35, 'pc'],
+    ['Shampoo', '🧴', 'CARE', 30, 'pc'], ['Paracetamol', '💊', 'CARE', 26, 'pc'], ['Sponge', '🧽', 'CARE', 20, 'cl'],
+    ['Batteries', '🔋', 'CARE', 15, 'pc'], ['Face Mask', '😷', 'CARE', 14, 'pc'], ['Charger Cable', '🔌', 'CARE', 13, 'pc'],
+    ['Razor', '🪒', 'CARE', 12, 'pc'], ['Light Bulb', '💡', 'CARE', 11, 'pc'], ['Candles', '🕯️', 'CARE', 9, 'pc'],
+    ['Band-Aid Kit', '🩹', 'CARE', 8, 'pc'],
+
+    ['Dish Wash', '🍽️', 'CHEMICAL', 30, 'cl'], ['Harpic', '🚽', 'CHEMICAL', 25, 'cl'], ['Surf Excel', '🧺', 'CHEMICAL', 22, 'cl'],
+    ['Floor Cleaner', '✨', 'CHEMICAL', 18, 'cl'], ['Phenyl', '🧪', 'CHEMICAL', 14, 'cl'], ['Glass Cleaner', '💦', 'CHEMICAL', 12, 'cl'],
+    ['Air Freshener', '🌬️', 'CHEMICAL', 11, 'cl'], ['Bleach', '⚗️', 'CHEMICAL', 9, 'cl'], ['Mosquito Refill', '🦟', 'CHEMICAL', 8, 'cl pc'],
+    ['Ant Spray', '🐜', 'CHEMICAL', 7, 'cl'],
+
+    ['Butter', '🧈', 'COLD', 40, 'bf'], ['Paneer', '🧀', 'COLD', 35, 'st'], ['Chicken', '🍗', 'COLD', 28, 'st'],
+    ['Ice Cream Tub', '🍨', 'COLD', 22, 'tr'], ['Lassi', '🍶', 'COLD', 20, 'dr'], ['Cornetto', '🍦', 'COLD', 18, 'tr'],
+    ['Frozen Pizza', '🍕', 'COLD', 16, 'sn'], ['Fish', '🐟', 'COLD', 14, 'st'], ['Frozen Peas', '🧊', 'COLD', 12, 'st'],
+    ['Kulfi', '🍡', 'COLD', 10, 'tr'], ['Greek Yogurt', '🥣', 'COLD', 6, 'bf']
+  ];
+  // sold per hour, by product number (1 sells most). Shown to players, and used to decide what gets ordered.
+  var SLOT_SOLD = [120, 110, 95, 85, 80, 75, 60, 55, 45, 40, 38, 35, 25, 20, 18, 15, 12, 10, 8, 5, 4, 3, 2, 2];
+  // [order title, the kinds / baskets it draws from]
+  var THEMES = [
+    ['Breakfast Rush', 'bf'], ['Midnight Munchies', 'sn tr'], ['Monthly Grocery', 'st'], ['Cleaning Day', 'cl'],
+    ['Cold Chain', 'COLD'], ['Office Snack', 'sn dr'], ['Emergency', 'pc'], ['Party Rush', 'sn dr tr'],
+    ['Heavy & Fragile', 'HEAVY FRAGILE'], ['Fresh Basket', 'fr'], ['Weekend Stock-up', 'st cl'], ['Movie Night', 'sn dr tr'],
+    ['Exam Week', 'sn dr pc'], ['Picnic Pack', 'fr sn dr'], ['Late Shift', 'dr pc sn'], ['Sunday Brunch', 'bf fr']
+  ];
+  function kindOfSlot(n) { var t = Game.PRODUCTS[n - 1].tag; return t || (Game.NOT_FOOD.indexOf(n) < 0 ? 'FOOD' : 'CARE'); }
+  // The 24 products of one match: {id, products:[{n,name,tag,emoji,food}], apart:[6,9], keys, sold}. Same rand = same store.
+  function pickSet(rand, id) {
+    var by = {}, slots = {}, products = [], keys = [], sold = {}, ok = true, n, g;
+    POOL.forEach(function (x) { (by[x[2]] = by[x[2]] || []).push(x); });
+    for (n = 1; n <= Game.PRODUCTS.length; n++) { g = kindOfSlot(n); (slots[g] = slots[g] || []).push(n); sold[n] = SLOT_SOLD[n - 1] || 1; }
+    Object.keys(slots).forEach(function (kind) {
+      var want = slots[kind], have = shuffle((by[kind] || []).slice(), rand).slice(0, want.length);
+      if (have.length < want.length) { ok = false; return; }
+      have.sort(function (a, b) { return b[3] - a[3] || (a[0] < b[0] ? -1 : 1); });      // best seller of the kind gets the lowest number
+      want.forEach(function (num, i) {
+        var x = have[i];
+        products[num - 1] = { n: num, name: x[0], tag: kind === 'FOOD' || kind === 'CARE' ? '' : kind, emoji: x[1], food: kind !== 'CARE' && kind !== 'CHEMICAL' };
+        keys[num - 1] = [kind].concat(x[4].split(' '));
+      });
+    });
+    return ok ? { id: 's' + id, products: products, apart: [6, 9], keys: keys, sold: sold } : null;
+  }
+
   // ---------- generated orders ----------
-  function makeRounds(n, rand, secs) {
+  function hits(keys, want) { for (var i = 0; i < keys.length; i++) if (want.indexOf(keys[i]) >= 0) return true; return false; }
+  function drawW(list, weight, rand) {         // take one out of the list; heavier ones come out more often
+    var tot = 0, i, x;
+    for (i = 0; i < list.length; i++) tot += weight(list[i]);
+    x = rand() * tot;
+    for (i = 0; i < list.length; i++) { x -= weight(list[i]); if (x < 0) return list.splice(i, 1)[0]; }
+    return list.pop();
+  }
+  // With a set: themed orders, best sellers ordered more often. Without one: the original uniform orders, unchanged.
+  function makeRounds(n, rand, secs, set) {
     var out = [], from = Math.max(1, Math.ceil(n * 0.6)), all = [], i, p;
     for (p = 1; p <= 24; p++) all.push(p);
+    var themes = set ? shuffle(THEMES.slice(), rand) : null, ti = 0;
+    function themed(size) {
+      var w = function (num) { return set.sold[num] + 4; }, total = set.products.length;
+      var th = null, match = [], rest = [], items = [], j, t, want, num, take;
+      for (j = 0; j < themes.length && !th; j++) {           // the next theme this store can fill
+        t = themes[(ti + j) % themes.length]; want = t[1].split(' '); match = [];
+        for (num = 1; num <= total; num++) if (hits(set.keys[num - 1], want)) match.push(num);
+        if (match.length >= 2) { th = t; ti = ti + j + 1; }
+      }
+      if (!th) match = [];
+      take = Math.min(match.length, size >= 4 ? size - 1 : size);     // bigger orders get one add-on from the whole store
+      while (items.length < take) items.push(drawW(match, w, rand));
+      for (num = 1; num <= total; num++) if (items.indexOf(num) < 0) rest.push(num);
+      while (items.length < size) items.push(drawW(rest, w, rand));
+      return { title: th ? th[0] : 'Mixed Basket', items: items.sort(function (a, b) { return a - b; }) };
+    }
     for (i = 0; i < n; i++) {
       var k = 3 + Math.floor(rand() * (i < n / 2 ? 2 : 3));
-      var R = { id: 'a' + (i + 1), stage: i >= from ? 3 : 2, label: 'Order ' + (i + 1), title: TITLES[i % TITLES.length],
-                items: shuffle(all.slice(), rand).slice(0, k).sort(function (a, b) { return a - b; }), secs: secs };
+      var o = set ? themed(k) : null;
+      var R = { id: 'a' + (i + 1), stage: i >= from ? 3 : 2, label: 'Order ' + (i + 1), title: o ? o.title : TITLES[i % TITLES.length],
+                items: o ? o.items : shuffle(all.slice(), rand).slice(0, k).sort(function (a, b) { return a - b; }), secs: secs };
       if (R.stage === 3) {
         var c = CRISES[Math.floor(rand() * CRISES.length)];
         if (c.oneWay) R.oneWay = true;
@@ -144,7 +241,10 @@
     this.offline = !!o.offline;
     this.seed = clampInt(o.seed, 1, 2147483646, 1 + Math.floor(Math.random() * 2147483645));
     this.rand = rng(this.seed);
-    this.rounds = makeRounds(clampInt(o.rounds, 1, 16, 5), this.rand, this.orderSecs);
+    // every match stocks 24 products drawn from the pool. pack:'classic' keeps the original 24.
+    this.set = o.pack === 'classic' ? null : pickSet(this.rand, this.seed);
+    this.setView = this.set ? { id: this.set.id, products: this.set.products, apart: this.set.apart } : null;
+    this.rounds = makeRounds(clampInt(o.rounds, 1, 16, 5), this.rand, this.orderSecs, this.set);
     this.teams = []; this.phase = 'lobby'; this.ri = -1; this.endsAt = 0; this.startedAt = 0; this.nextAt = 0;
     this.done = []; this.hunt = {}; this.ver = 1; this.hostId = ''; this.bestC = {}; this.rush = false; this.finalAt = 0; this.n = 0;
   }
@@ -222,7 +322,7 @@
     if (this.phase === 'order') {
       var R = this.rounds[this.ri];
       // every human handed in: the AI hurries up and the order closes a few seconds later
-      if (!this.rush && this.humans().every(function (t) { return t.res[R.id]; })) {
+      if (!this.rush && this.humans().every(function (t) { return t.gone || t.res[R.id]; })) {
         this.rush = true;
         this.endsAt = Math.min(this.endsAt, now + 4000);
         this.teams.forEach(function (t) { if (!t.human && !t.res[R.id] && t.due > now) t.due = now + 300 + self.rand() * 2500; });
@@ -268,7 +368,7 @@
   P.totals = function (t) {
     var p = 0, m = 0, bty = 0, id, pen = 0;
     for (id in t.res) if (Object.prototype.hasOwnProperty.call(t.res, id)) { p += this.orderPts(t.res[id]); m += t.res[id].meters; bty += this.bountyOf(t, id); }
-    var penList = this.started() ? Game.penalties(t.layout) : [];
+    var penList = this.started() ? Game.penalties(t.layout, this.set) : [];
     penList.forEach(function (x) { pen += x.pts; });
     return { pts: p + bty - pen, meters: m, pen: pen, penList: penList, bounty: bty };
   };
@@ -300,7 +400,7 @@
       var R = this.rounds[this.ri];
       if (this.phase !== 'order' || !R || b.round !== R.id) return 'Too late, this order is closed.';
       if (t.res[R.id]) return 'You already handed this one in.';
-      var out = Game.scoreSubmission(R, t.layout, { route: b.route, route2: b.route2, mode: b.mode });
+      var out = Game.scoreSubmission(R, t.layout, { route: b.route, route2: b.route2, mode: b.mode }, this.set);
       if (!out || out.err) return (out && out.err) || 'That route did not work.';
       var best = this.best(t, R);
       t.res[R.id] = { meters: out.meters, score: out.score, bonus: this.bonusFor(R), perfect: best && out.score >= best.score ? Game.SCORE.perfectBonus : 0,
@@ -341,7 +441,7 @@
     var humans = this.humans(), host = this.find(this.hostId);
     return {
       ok: true, now: this.now(), phase: this.phase, endsAt: this.endsAt, pausedLeft: 0, timer: true, demo: false, msg: null,
-      ri: this.ri, roundCount: this.rounds.length, podium: fin ? 3 : 0, round: R, sa: R ? this.startedAt : 0, sales: null,
+      ri: this.ri, roundCount: this.rounds.length, podium: fin ? 3 : 0, round: R, sa: R ? this.startedAt : 0, sales: this.set ? this.set.sold : null, set: this.setView,
       team: { name: t.name, layout: lay, pts: tot.pts, meters: tot.meters, pen: tot.pen, penList: tot.penList, adj: [],
               rank: showRank ? rank : null, top3: false, devices: 1, bounty: tot.bounty },
       mine: r ? { meters: r.meters, score: r.score, bonus: r.bonus, perfect: r.perfect, mode: r.mode, route: r.route, route2: r.route2 } : null,
@@ -359,5 +459,6 @@
     };
   };
 
-  return { Match: Match, solve: solve, makeRounds: makeRounds, goodLayout: goodLayout, randomLayout: randomLayout, rng: rng, DIFF: DIFF, BOT_NAMES: BOT_NAMES };
+  return { Match: Match, solve: solve, makeRounds: makeRounds, goodLayout: goodLayout, randomLayout: randomLayout, rng: rng, DIFF: DIFF, BOT_NAMES: BOT_NAMES,
+           pickSet: pickSet, POOL: POOL, THEMES: THEMES };
 });
