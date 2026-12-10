@@ -1,9 +1,12 @@
 <!doctype html>
+<!-- Copyright (c) 2026 Adarsh Sahu (@addaarrssh). All rights reserved. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0F">
+<meta name="author" content="Adarsh Sahu">
+<meta name="copyright" content="Copyright (c) 2026 Adarsh Sahu">
 <title>Dark Store Blitz</title>
 <link rel="stylesheet" href="/kit.css">
 <link rel="stylesheet" href="/player.css">
@@ -13,42 +16,127 @@
 
 <!-- 0. home: how do you want to play? (drawn by arcade.js; the live event join form below is unchanged) -->
 <section id="home" class="join home" hidden>
-  <h1 class="logo">Dark Store Blitz</h1>
-  <p>Stock a tiny store. Walk the orders. Less walking, more points.</p>
-  <p id="homeNote" class="alert" hidden></p>
-  <div id="homeModes" class="modes">
-    <button type="button" class="mode" data-arc="solo"><b>🤖 Play solo vs AI</b><span>Starts right away. Keeps working without a connection once this page is open.</span></button>
-    <button type="button" class="mode" data-arc="friends"><b>👥 Play with friends + AI</b><span>Make a room, share the code. AI teams fill the empty spots.</span></button>
-    <button type="button" class="mode dark" data-arc="live"><b>🏆 Join live event</b><span>The organiser's competition on the big screen.</span></button>
+  <!-- a faint, slowly drifting floor plan behind the page (decoration only) -->
+  <div class="hz-fx" aria-hidden="true">
+    <div class="hz-fx-move">
+      <div class="hz-fx-plan">
+        <svg class="hz-fx-svg" viewBox="0 0 3000 2600" width="3000" height="2600" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="hzFxGrid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#0B0B0F" stroke-width="1.5"/></pattern></defs>
+          <rect width="3000" height="2600" fill="url(#hzFxGrid)" opacity=".07"/>
+          <rect x="200" y="0" width="100" height="100" fill="#FF2D87" opacity=".1"/>
+          <rect x="1200" y="0" width="100" height="100" fill="#FF2D87" opacity=".1"/>
+          <g class="hz-fx-ids">
+            <text x="212" y="30">A3</text><text x="512" y="130">B6</text><text x="812" y="230">C9</text><text x="1112" y="130">B2</text>
+            <text x="1412" y="330">D5</text><text x="1712" y="230">C8</text><text x="112" y="430">E2</text><text x="612" y="530">F7</text>
+            <text x="912" y="730">H10</text><text x="1212" y="630">G3</text><text x="1612" y="830">I7</text><text x="312" y="930">J4</text>
+            <text x="1912" y="530">F10</text><text x="712" y="1130">B8</text><text x="1312" y="1030">A4</text><text x="412" y="1430">E5</text>
+            <text x="1012" y="1530">F1</text><text x="1512" y="1330">D6</text><text x="112" y="1830">I2</text><text x="812" y="1930">J9</text>
+            <text x="1412" y="2030">A5</text><text x="1812" y="1730">H9</text><text x="2212" y="130">B3</text><text x="2512" y="430">E6</text>
+            <text x="2312" y="830">I4</text>
+          </g>
+          <g fill="none" stroke-width="3" stroke-dasharray="14 12" stroke-linecap="round">
+            <polyline stroke="#0B0B0F" opacity=".08" points="250,50 250,850 550,850 550,150 250,150"/>
+            <polyline stroke="#FF2D87" opacity=".12" points="1250,50 1250,150 1850,150 1850,850 1250,850 1250,150"/>
+            <polyline stroke="#0B0B0F" opacity=".08" points="850,1150 1150,1150 1150,1550 850,1550 850,1150"/>
+          </g>
+        </svg>
+        <i class="hz-fx-dot hz-fx-d1"></i><i class="hz-fx-dot hz-fx-d2"></i><i class="hz-fx-dot hz-fx-d3"></i>
+      </div>
+    </div>
+    <i class="hz-fx-scan"></i>
   </div>
-  <form id="arcForm" class="arcform card" autocomplete="off" novalidate hidden>
-    <h2 id="arcTitle">Solo vs AI</h2>
-    <label class="field">Your team name
-      <input id="aName" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false">
-    </label>
-    <div id="arcJoin" class="arcjoin" hidden>
-      <label class="field">Room code from a friend
-        <input id="aCode" maxlength="6" autocapitalize="characters" spellcheck="false" placeholder="for example K7QM">
-      </label>
-      <button type="button" class="btn2 wide" data-arc="joincode">Join this room</button>
-      <p class="or">or make your own room</p>
+  <div class="hz-shell">
+    <div class="hz-hero">
+      <div class="hz-copy">
+        <h1 class="logo">Dark Store Blitz</h1>
+        <p class="hz-lede">Stock a tiny dark store, then race the clock, AI rivals and a shortest-path solver through every order.</p>
+
+        <p id="homeNote" class="alert" hidden></p>
+
+        <div class="hz-swap">
+          <div id="homeModes" class="modes">
+            <button type="button" class="hz-mode is-main hz-mag" data-arc="solo">
+              <span class="hz-mt"><b>Solo vs AI</b><span>Starts right away. Works offline once this page is open.</span></span>
+              <i class="hz-go" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="hz-mode hz-mag" data-arc="friends">
+              <span class="hz-mt"><b>Friends + AI</b><span>Make a room, share the code.</span></span>
+              <i class="hz-go" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="hz-mode hz-mag" data-arc="live">
+              <span class="hz-mt"><b>Join live event</b><span>The organiser's competition.</span></span>
+              <i class="hz-go" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <form id="arcForm" class="arcform card" autocomplete="off" novalidate hidden>
+            <div class="hz-fhead">
+              <button type="button" class="hz-back" data-arc="back"><span>Back</span></button>
+              <h2 id="arcTitle">Solo vs AI</h2>
+            </div>
+            <div class="hz-fbody">
+              <label class="hz-field"><span class="hz-lab">Your team name</span>
+                <input id="aName" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false">
+              </label>
+
+              <div id="arcJoin" class="arcjoin" hidden>
+                <label class="hz-field"><span class="hz-lab">Room code from a friend</span>
+                  <input id="aCode" maxlength="6" autocapitalize="characters" spellcheck="false" placeholder="for example K7QM">
+                </label>
+                <button type="button" class="hz-btn2 hz-mag" data-arc="joincode">Join this room</button>
+                <p class="hz-or">or make your own room</p>
+              </div>
+
+              <div class="hz-opts">
+                <div class="hz-opt" data-maps>
+                  <label class="hz-lab" for="aMap">Warehouse <i class="hz-hint"></i></label>
+                  <select id="aMap"></select>
+                </div>
+                <div class="hz-opt" data-step>
+                  <label class="hz-lab" for="aSize">Teams in the game</label>
+                  <select id="aSize"></select>
+                </div>
+                <div class="hz-opt" data-seg>
+                  <label class="hz-lab" for="aDiff">AI level</label>
+                  <select id="aDiff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+                </div>
+                <div class="hz-opt" data-seg>
+                  <label class="hz-lab" for="aRounds">Orders <i class="hz-hint"></i></label>
+                  <select id="aRounds"><option value="5" data-s="5" data-h="Quick Blitz">5 · Quick Blitz</option><option value="8">8</option><option value="12">12</option><option value="16" data-s="16" data-h="Full match">16 · Full match</option></select>
+                </div>
+                <div class="hz-opt" data-seg>
+                  <label class="hz-lab" for="aLayout">Round 1 (stocking) <i class="hz-hint"></i></label>
+                  <select id="aLayout"><option value="120" data-s="2" data-h="2 min">2 min</option><option value="180" data-s="3" data-h="3 min" selected>3 min</option><option value="300" data-s="5" data-h="5 min">5 min</option><option value="600" data-s="10" data-h="10 min">10 min</option></select>
+                </div>
+              </div>
+
+              <label class="hz-check"><span>Next order starts by itself</span><input type="checkbox" id="aAuto" checked></label>
+              <button class="hz-cta hz-mag" id="aGo" type="submit">Start</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- the live floor (decoration only): the chosen warehouse in 3D, with the route solver running on it -->
+      <aside class="hz-stage" aria-hidden="true">
+        <canvas id="hzCanvas"></canvas>
+        <div class="hz-flat" id="hzFlat"></div>
+        <p class="hz-tag"><i></i>Route solver, live</p>
+        <p class="hz-floor" id="hzFloor">Classic floor</p>
+        <div class="hz-read">
+          <p class="hz-nums"><span><b id="hzM">0</b> m</span><span><b id="hzP">150</b> pts</span></p>
+          <p class="hz-bfs" id="hzS">Drag to turn the floor</p>
+        </div>
+      </aside>
     </div>
-    <div class="opts">
-      <label class="field">Teams in the game <select id="aSize"></select></label>
-      <label class="field">AI level
-        <select id="aDiff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
-      </label>
-      <label class="field">Orders
-        <select id="aRounds"><option value="5">5 · Quick Blitz</option><option value="8">8</option><option value="12">12</option><option value="16">16 · Full match</option></select>
-      </label>
-      <label class="field">Round 1 (stocking)
-        <select id="aLayout"><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option><option value="600">10 min</option></select>
-      </label>
-    </div>
-    <label class="check"><input type="checkbox" id="aAuto" checked> Next order starts by itself</label>
-    <button class="btn wide" id="aGo" type="submit">Start</button>
-    <button type="button" class="link" data-arc="back">← Back</button>
-  </form>
+
+    <ul class="hz-specs">
+      <li><b>Shortest-path solver</b><span>A breadth-first search finds the best route for every order and scores yours against it.</span></li>
+      <li><b>80-product pool</b><span>24 are drawn per match, with cold, chemical, heavy and fragile storage rules.</span></li>
+      <li><b>AI rivals</b><span>Up to 19 teams at three levels, solo or in shared rooms, on three warehouses.</span></li>
+      <li><b>Live events</b><span>Built for 200 teams on phones with a 3D big screen. Plain Node.js server, no packages.</span></li>
+    </ul>
+  </div>
 </section>
 
 <!-- 1. join form (shown when this phone has no team yet) -->
@@ -140,5 +228,391 @@
 <script src="/kit3d.js"></script>
 <script src="/arcade.js"></script>
 <script src="/player.js"></script>
+<script>
+/* DARK STORE BLITZ - home screen helpers: the setup controls, the warehouse picker and the cursor pull.
+   Form helpers and decoration only. arcade.js still owns #home, reads the real <select>s and handles every click. */
+(function () {
+  'use strict';
+  var d = document, w = window, home = d.getElementById('home'), G = w.Game;
+  if (!home || !home.querySelectorAll || !home.classList) return;
+  var reduce = false;
+  try { reduce = !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+  function $(id) { return d.getElementById(id); }
+  function up(el, sel) { return el && el.closest ? el.closest(sel) : null; }
+
+  var COL = { walk: '#E8E6DA', start: '#FF2D87', shelf: '#0B0B0F', spare: '#FFFFFF', cold: '#2B4BFF', chem: '#FF9A2E' };
+  function plan(map) {
+    var h = '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="10" height="10" fill="#C9C6B6"/>', r, c, k;
+    for (r = 0; r < 10; r++) for (c = 1; c <= 10; c++) {
+      k = G && G.kind ? G.kind(r, c, map) : 'walk';
+      if (COL[k]) h += '<rect x="' + (c - .94) + '" y="' + (r + .06) + '" width=".88" height=".88" rx=".14" fill="' + COL[k] + '"/>';
+    }
+    return h + '</svg>';
+  }
+  var flat = $('hzFlat');
+  function showFlat() {
+    var s = $('aMap'), id = (s && s.value) || 'classic';
+    if (flat && flat._m !== id) { flat._m = id; flat.innerHTML = plan(id); }
+  }
+
+  var syncs = [];
+  function control(box) {
+    var sel = box.querySelector('select'), hint = box.querySelector('.hz-hint'), lab = box.querySelector('label');
+    var kind = box.hasAttribute('data-step') ? 'step' : box.hasAttribute('data-maps') ? 'maps' : 'seg', ui = d.createElement('div'), built = -1;
+    if (!sel) return;
+    function paint() {
+      var n = sel.options.length, i, b, o, on, h = '';
+      if (kind === 'step') {
+        if (built < 0) { built = 0; ui.innerHTML = '<button type="button" data-d="-1" aria-label="Fewer teams">&minus;</button><output></output><button type="button" data-d="1" aria-label="More teams">+</button>'; }
+        ui.children[1].textContent = sel.value || '';
+        ui.children[0].disabled = sel.selectedIndex <= 0;
+        ui.children[2].disabled = sel.selectedIndex >= n - 1;
+        return;
+      }
+      if (built !== n) {
+        built = n;
+        for (i = 0; i < n; i++) {
+          o = sel.options[i];
+          h += '<button type="button" data-v="' + o.value + '">' + (kind === 'maps' ? plan(o.value) + '<b>' + o.text + '</b>' : (o.getAttribute('data-s') || o.text)) + '</button>';
+        }
+        ui.innerHTML = h;
+      }
+      for (i = 0; i < ui.children.length; i++) {
+        b = ui.children[i]; on = b.getAttribute('data-v') === sel.value;
+        b.className = on ? 'on' : '';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      o = sel.options[sel.selectedIndex];
+      if (hint) hint.textContent = o ? (o.getAttribute('data-h') || '') : '';
+    }
+    ui.className = 'hz-' + kind;
+    ui.setAttribute('role', 'group');
+    if (lab) ui.setAttribute('aria-label', String((lab.firstChild && lab.firstChild.nodeValue) || lab.textContent || '').replace(/\s+/g, ' ').trim());
+    ui.addEventListener('click', function (ev) {
+      var b = up(ev.target, 'button'), n;
+      if (!b || b.disabled) return;
+      if (kind === 'step') { n = sel.selectedIndex + Number(b.getAttribute('data-d')); if (n >= 0 && n < sel.options.length) sel.selectedIndex = n; }
+      else sel.value = b.getAttribute('data-v');
+      paint();
+      try { sel.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+    });
+    sel.addEventListener('change', function () { paint(); showFlat(); });
+    sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    box.appendChild(ui); box.classList.add('is-on');
+    syncs.push(paint); paint();
+  }
+  function syncAll() { for (var i = 0; i < syncs.length; i++) { try { syncs[i](); } catch (e) {} } showFlat(); }
+  try { Array.prototype.forEach.call(home.querySelectorAll('[data-seg],[data-step],[data-maps]'), control); } catch (e) {}
+  try {
+    var mo = new MutationObserver(syncAll);
+    mo.observe(home, { attributes: true, attributeFilter: ['hidden'] });
+    if ($('arcForm')) mo.observe($('arcForm'), { attributes: true, attributeFilter: ['hidden'] });
+  } catch (e) {}
+  w.addEventListener('pageshow', syncAll);
+  syncAll();
+
+  var mag = null;
+  function relax(el) { if (el) { el.style.setProperty('--tx', '0px'); el.style.setProperty('--ty', '0px'); } }
+  home.addEventListener('pointermove', function (ev) {
+    if (reduce || (ev.pointerType && ev.pointerType !== 'mouse')) return;
+    var el = up(ev.target, '.hz-mag'), r;
+    if (el !== mag) { relax(mag); mag = el; }
+    if (el && !el.disabled) {
+      r = el.getBoundingClientRect();
+      el.style.setProperty('--tx', (((ev.clientX - r.left) / Math.max(1, r.width) - .5) * 10).toFixed(2) + 'px');
+      el.style.setProperty('--ty', (((ev.clientY - r.top) / Math.max(1, r.height) - .5) * 8).toFixed(2) + 'px');
+    }
+  });
+  home.addEventListener('pointerleave', function () { relax(mag); mag = null; });
+
+  // the faint floor plan behind the page leans a little away from the cursor and drifts with the scroll
+  var fx = home.querySelector('.hz-fx'), fxT = 0, fxX = 0, fxY = 0;
+  function fxPut() {
+    fxT = 0;
+    fx.style.setProperty('--fx-x', fxX.toFixed(1) + 'px');
+    fx.style.setProperty('--fx-y', (fxY - (w.pageYOffset || 0) * .06).toFixed(1) + 'px');
+  }
+  function fxAsk() { if (fx && !reduce && !fxT && w.requestAnimationFrame) fxT = w.requestAnimationFrame(fxPut); }
+  home.addEventListener('pointermove', function (ev) {
+    if (ev.pointerType && ev.pointerType !== 'mouse') return;
+    fxX = (ev.clientX / Math.max(1, w.innerWidth) - .5) * -28;
+    fxY = (ev.clientY / Math.max(1, w.innerHeight) - .5) * -20;
+    fxAsk();
+  });
+  w.addEventListener('scroll', fxAsk, { passive: true });
+})();
+</script>
+
+<script type="module">
+/* DARK STORE BLITZ - the 3D floor on the home screen (three.js from the CDN, the same build the spectator screen uses).
+   Decoration only: it never talks to the server and never changes the game. It draws the warehouse chosen in the setup
+   form with Game.kind, and runs a real breadth-first route search on it with Game.steps and Game.spots.
+   If three.js cannot load (offline, blocked), nothing here runs and the flat plan stays in the panel. */
+const d = document, home = d.getElementById('home'), stage = home && home.querySelector('.hz-stage'), canvas = d.getElementById('hzCanvas'), G = window.Game;
+if (home && stage && canvas && G && G.MAPS && G.steps) boot().catch(e => { console.warn('[home] the 3D floor is not available, the flat plan stays', e); });
+
+async function boot() {
+  const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TAPE = 0xFFE500, RUSH = 0xFF2D87, FRZ = 0x2B4BFF, CHEM = 0xFF9A2E, GO = 0x00A859;
+  const DISP = (getComputedStyle(d.documentElement).getPropertyValue('--disp') || '').trim() || 'sans-serif';
+  const X = c => c - 5.5, Z = r => r - 4.5, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), $ = id => d.getElementById(id);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 140);
+  scene.add(new THREE.HemisphereLight(0xfff4d6, 0x1c1c26, 1.25));
+  const key = new THREE.DirectionalLight(0xfff1d0, 2.6); key.position.set(-7, 13, 6); key.castShadow = true;
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  key.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .03;
+  Object.assign(key.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 44 });
+  scene.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0xff5aa2, 1.1); rim.position.set(8, 5, -7); scene.add(rim);
+  const hub = new THREE.PointLight(RUSH, 14, 5, 2); hub.position.set(X(3), 1.2, Z(0)); scene.add(hub);
+
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(10.8, .5, 10.8), new THREE.MeshStandardMaterial({ color: 0x17171d, roughness: .55, metalness: .2 }));
+  slab.position.y = -.252; slab.castShadow = slab.receiveShadow = true; scene.add(slab);
+  const tapeMat = new THREE.MeshBasicMaterial({ color: TAPE, toneMapped: false });
+  [[0, 5.4, 10.85, .06], [0, -5.4, 10.85, .06], [5.4, 0, .06, 10.85], [-5.4, 0, .06, 10.85]].forEach(([x, z, sx, sz]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, .06, sz), tapeMat); m.position.set(x, 0, z); scene.add(m); });
+  const floorMat = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2), floorMat); floor.position.y = .003; floor.receiveShadow = true; scene.add(floor);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: .5 }));
+  ground.position.y = -1.5; ground.receiveShadow = true; scene.add(ground);
+
+  function paintFloor(map) {
+    const cv = d.createElement('canvas'), W = cv.width = cv.height = 1024, P = W / 10, g = cv.getContext('2d');
+    const kd = (r, c) => r < 0 || r > 9 || c < 1 || c > 10 ? 'out' : G.kind(r, c, map), walkish = (r, c) => { const k = kd(r, c); return k === 'walk' || k === 'start'; };
+    g.fillStyle = '#121217'; g.fillRect(0, 0, W, W); g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let r = 0; r < 10; r++) for (let c = 1; c <= 10; c++) {
+      const k = kd(r, c), x = (c - 1) * P, y = r * P;
+      if (k === 'walk') { g.fillStyle = (r + c) % 2 ? '#ECEADF' : '#E3E1D4'; g.fillRect(x, y, P, P); g.fillStyle = 'rgba(11,11,15,.24)'; g.font = '800 ' + P * .22 + 'px ' + DISP; g.fillText(G.cid(r, c), x + P / 2, y + P / 2 + 2); }
+      else if (k === 'start') { g.fillStyle = '#FF2D87'; g.fillRect(x, y, P, P); g.fillStyle = '#0B0B0F'; g.font = '800 ' + P * .3 + 'px ' + DISP; g.fillText('START', x + P / 2, y + P / 2 + 2); }
+      else if (k === 'cold') { g.fillStyle = '#16245e'; g.fillRect(x, y, P, P); }
+      else if (k === 'chem') { g.fillStyle = '#4a2a08'; g.fillRect(x, y, P, P); }
+      else if (k === 'dock') { g.fillStyle = '#26272e'; g.fillRect(x, y, P, P); g.strokeStyle = 'rgba(255,229,0,.35)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y + P); g.lineTo(x + P, y); g.stroke(); }
+      else if (k === 'shelf' || k === 'spare') { g.fillStyle = '#1b1b22'; g.fillRect(x, y, P, P); }
+      else { g.fillStyle = '#101015'; g.fillRect(x, y, P, P); }
+    }
+    g.strokeStyle = '#FFE500'; g.lineWidth = P * .05;
+    for (let r = 0; r < 10; r++) for (let c = 1; c <= 10; c++) {
+      if (!walkish(r, c)) continue;
+      const x = (c - 1) * P, y = r * P, o = P * .025;
+      if (!walkish(r - 1, c)) { g.beginPath(); g.moveTo(x, y + o); g.lineTo(x + P, y + o); g.stroke(); }
+      if (!walkish(r + 1, c)) { g.beginPath(); g.moveTo(x, y + P - o); g.lineTo(x + P, y + P - o); g.stroke(); }
+      if (!walkish(r, c - 1)) { g.beginPath(); g.moveTo(x + o, y); g.lineTo(x + o, y + P); g.stroke(); }
+      if (!walkish(r, c + 1)) { g.beginPath(); g.moveTo(x + P - o, y); g.lineTo(x + P - o, y + P); g.stroke(); }
+    }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  }
+
+  function roundBox() {
+    const r = .1, h = .5 - r, s = new THREE.Shape();
+    s.moveTo(-h, -.5); s.lineTo(h, -.5); s.quadraticCurveTo(.5, -.5, .5, -h); s.lineTo(.5, h); s.quadraticCurveTo(.5, .5, h, .5);
+    s.lineTo(-h, .5); s.quadraticCurveTo(-.5, .5, -.5, h); s.lineTo(-.5, -h); s.quadraticCurveTo(-.5, -.5, -h, -.5);
+    const g = new THREE.ExtrudeGeometry(s, { depth: .84, bevelEnabled: true, bevelThickness: .08, bevelSize: .08, bevelOffset: -.08, bevelSegments: 3, curveSegments: 4 });
+    g.translate(0, 0, -.42); g.rotateX(-Math.PI / 2); return g;
+  }
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1), softGeo = roundBox(), tileGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const steelMat = new THREE.MeshStandardMaterial({ roughness: .45, metalness: .35 }), cartonMat = new THREE.MeshStandardMaterial({ roughness: .78, metalness: 0 });
+  const tileMat = new THREE.MeshBasicMaterial({ color: FRZ, transparent: true, opacity: .55, depthWrite: false, toneMapped: false });
+  const CARTONS = [0xcaa06a, 0xb98c58, 0xd8b47e, 0xa87a4a, 0xe0c08c, 0xefe9da];
+  const D = new THREE.Object3D(), C = new THREE.Color();
+  let cur = '', racks = null, rise = 99, riseMax = 0, cells = {}, walkIds = [], place = [];
+  function put(mesh, i, o, k) { D.position.set(o.x, o.y * k, o.z); D.scale.set(o.sx, Math.max(o.sy * k, .0001), o.sz); D.rotation.set(0, o.ry, 0); D.updateMatrix(); mesh.setMatrixAt(i, D.matrix); }
+  function build(map) {
+    if (racks) racks.forEach(m => { scene.remove(m); m.dispose(); });
+    if (floorMat.map) floorMat.map.dispose();
+    floorMat.map = paintFloor(map); floorMat.needsUpdate = true;
+    const st = [], ct = [], add = (a, x, y, z, sx, sy, sz, col, delay, ry) => a.push({ x, y, z, sx, sy, sz, col, delay, ry: ry || 0 }) - 1;
+    cells = {}; walkIds = []; place = [];
+    for (let r = 0; r < 10; r++) for (let c = 1; c <= 10; c++) {
+      const k = G.kind(r, c, map), id = G.cid(r, c), x = X(c), z = Z(r), dl = Math.hypot(x - X(3), z - Z(0)) * .04;
+      if (k === 'walk' || k === 'start') { walkIds.push(id); continue; }
+      if (k === 'shelf' || k === 'spare' || k === 'cold' || k === 'chem') {
+        const lv = k === 'spare' ? [.03, .37] : [.03, .37, .71], H = lv[lv.length - 1] + .34, mine = [];
+        const acc = k === 'cold' ? FRZ : k === 'chem' ? CHEM : k === 'spare' ? 0x9aa0ac : TAPE;
+        for (const [dx, dz] of [[-.41, -.41], [.41, -.41], [-.41, .41], [.41, .41]]) add(st, x + dx, H / 2, z + dz, .05, H, .05, 0x343741, dl);
+        for (const y of lv) {
+          add(st, x, y, z, .86, .03, .86, 0x4a4e5b, dl); add(st, x, y + .035, z - .425, .88, .06, .035, acc, dl); add(st, x, y + .035, z + .425, .88, .06, .035, acc, dl);
+          for (const sx of [-.2, .2]) { const h = rnd(.16, .27); mine.push(add(ct, x + sx + rnd(-.02, .02), y + .02 + h / 2, z + rnd(-.04, .04), rnd(.3, .36), h, rnd(.5, .7), pick(CARTONS), dl + .08, rnd(-.06, .06))); }
+        }
+        cells[id] = { k, x, z, h: H, mine }; place.push(id);
+      } else if (k === 'closed') { const h = rnd(.2, .5); add(ct, x, h / 2, z, .78, h, .78, pick([0x23262e, 0x2b2f38, 0x1d2027]), dl, rnd(-.08, .08)); }
+      else if (k === 'counter' && c === 1) { add(ct, -4, .22, z, 1.86, .44, .74, 0x101014, dl); add(st, -4, .455, z, 1.9, .03, .78, TAPE, dl); }
+    }
+    const mk = (geo, mat, list) => { const m = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((o, i) => { put(m, i, o, 0); m.setColorAt(i, C.set(o.col)); });
+      m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.list = list; scene.add(m); return m; };
+    const tiles = new THREE.InstancedMesh(tileGeo, tileMat, walkIds.length); tiles.frustumCulled = false; tiles.visible = false; scene.add(tiles);
+    racks = [mk(boxGeo, steelMat, st), mk(softGeo, cartonMat, ct), tiles];
+    rise = 0; riseMax = .75; st.concat(ct).forEach(o => { if (o.delay + .75 > riseMax) riseMax = o.delay + .75; });
+  }
+  function grow(dt) {
+    if (rise > riseMax) return;
+    rise += reduce ? 99 : dt;
+    for (const m of [racks[0], racks[1]]) {
+      m.userData.list.forEach((o, i) => { const e = clamp((rise - o.delay) / .6, 0, 1); put(m, i, o, 1 - Math.pow(1 - e, 3)); });
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  const SUB = 4, MAXQ = 480, ribPos = new Float32Array(MAXQ * 18), ribAttr = new THREE.BufferAttribute(ribPos, 3);
+  const ribGeo = new THREE.BufferGeometry(), planGeo = new THREE.BufferGeometry(); ribGeo.setAttribute('position', ribAttr); planGeo.setAttribute('position', ribAttr);
+  const walked = new THREE.Mesh(ribGeo, new THREE.MeshBasicMaterial({ color: RUSH, side: THREE.DoubleSide, toneMapped: false })); walked.position.y = .032; walked.frustumCulled = false;
+  const planned = new THREE.Mesh(planGeo, new THREE.MeshBasicMaterial({ color: 0x0B0B0F, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })); planned.position.y = .022; planned.frustumCulled = false;
+  scene.add(planned, walked);
+  function lay(pts) {
+    const Wd = .085; let q = 0;
+    for (let s = 0; s < pts.length - 1 && q < MAXQ; s++) {
+      const a = pts[s], b = pts[s + 1], ux = b[0] - a[0], uz = b[1] - a[1], px = -uz * Wd, pz = ux * Wd;
+      for (let k = 0; k < SUB && q < MAXQ; k++, q++) {
+        const t0 = k / SUB - (k === 0 ? Wd : 0), t1 = (k + 1) / SUB + (k === SUB - 1 ? Wd : 0), x0 = a[0] + ux * t0, z0 = a[1] + uz * t0, x1 = a[0] + ux * t1, z1 = a[1] + uz * t1;
+        ribPos.set([x0 - px, 0, z0 - pz, x0 + px, 0, z0 + pz, x1 + px, 0, z1 + pz, x0 - px, 0, z0 - pz, x1 + px, 0, z1 + pz, x1 - px, 0, z1 - pz], q * 18);
+      }
+    }
+    ribAttr.needsUpdate = true; planGeo.setDrawRange(0, q * 6); ribGeo.setDrawRange(0, 0); return q;
+  }
+  const picker = new THREE.Group();
+  const part = (geo, col, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: .5 })); m.position.set(x, y, z); m.castShadow = true; picker.add(m); return m; };
+  part(new THREE.CapsuleGeometry(.13, .2, 6, 14), RUSH, 0, .4, -.1);
+  part(new THREE.SphereGeometry(.11, 18, 14), 0xf1c9a5, 0, .72, -.1);
+  part(new THREE.SphereGeometry(.125, 18, 10, 0, Math.PI * 2, 0, Math.PI * .5), TAPE, 0, .735, -.1);
+  part(softGeo, TAPE, 0, .26, .22).scale.set(.3, .2, .34);
+  part(softGeo, 0x15151b, 0, .12, .22).scale.set(.26, .06, .3);
+  scene.add(picker);
+  const badges = {};
+  function badge(e) {
+    if (!badges[e]) {
+      const cv = d.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+      g.fillStyle = '#FFFDF4'; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = '#0B0B0F'; g.stroke();
+      g.font = '70px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; badges[e] = t;
+    }
+    return badges[e];
+  }
+  const marks = [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(.62, .62, 1); s.visible = false; scene.add(s); return s; });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.34, .42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: GO, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  scene.add(ring); let ringT = 9;
+
+  function route(items, rule) {
+    const pk = {}, full = (1 << items.length) - 1, S0 = G.START;
+    items.forEach((cell, i) => G.spots(cell, rule).forEach(s => { pk[s] = (pk[s] || 0) | (1 << i); }));
+    const k0 = S0 + '|' + (pk[S0] || 0), parent = { [k0]: '' };
+    let wave = [[S0, pk[S0] || 0, k0]], dist = 0, seen = 1;
+    while (wave.length) {
+      const next = [];
+      for (const f of wave) {
+        if (f[0] === S0 && f[1] === full && dist > 0) { const out = []; let k = f[2]; while (k) { out.unshift(k.split('|')[0]); k = parent[k]; } return { path: out, seen, pk }; }
+        for (const n of G.steps(f[0], rule)) { const m = f[1] | (pk[n] || 0), k = n + '|' + m; if (parent[k] === undefined) { parent[k] = f[2]; next.push([n, m, k]); seen++; } }
+      }
+      wave = next; dist++;
+    }
+    return null;
+  }
+  const EMO = { shelf: ['🍜', '🥤', '🍫', '🍌', '☕', '🍞', '🥛', '🌰', '🍟'], cold: ['🍦', '🧊', '🥣'], chem: ['🧺', '🚽', '🦟'] };
+  const ord = { cells: [], path: [], at: [], far: {}, mx: 1, seen: 0, t: 0, phase: 'wave', dist: 0, got: 0, quads: 0 };
+  const elM = $('hzM'), elP = $('hzP'), elS = $('hzS'), elF = $('hzFloor'), SC = G.SCORE; let shownM = -1, shownS = '';
+  function tint(id, col) { const k = cells[id], m = racks[1]; if (!k) return; k.mine.forEach(i => m.setColorAt(i, C.set(col == null ? m.userData.list[i].col : col))); m.instanceColor.needsUpdate = true; }
+  function hud() {
+    const steps = Math.max(0, ord.path.length - 1), m = clamp(Math.floor(ord.dist + 1e-4), 0, steps);
+    if (m !== shownM) { shownM = m; if (elM) elM.textContent = m; if (elP) elP.textContent = Math.max(0, SC.base - SC.perMeter * m); }
+    const s = ord.phase === 'wave' ? 'Searching every route…' : ord.seen.toLocaleString('en') + ' states searched. Shortest route: ' + steps + ' m';
+    if (s !== shownS) { shownS = s; if (elS) elS.textContent = s; }
+  }
+  function newOrder() {
+    ord.cells.forEach(id => tint(id, null));
+    const rule = { map: cur }; let res = null, pk = [];
+    for (let n = 0; n < 24 && !res; n++) { pk = place.slice().sort(() => Math.random() - .5).slice(0, 3); res = route(pk, rule); }
+    marks.forEach(s => { s.visible = false; });
+    if (!res) { ord.cells = []; return; }
+    const far = { [G.START]: 0 }, q = [G.START]; let mx = 1;
+    for (let h = 0; h < q.length; h++) for (const n of G.steps(q[h], rule)) if (far[n] === undefined) { far[n] = far[q[h]] + 1; if (far[n] > mx) mx = far[n]; q.push(n); }
+    Object.assign(ord, { cells: pk, path: res.path, seen: res.seen, far, mx, t: 0, phase: reduce ? 'hold' : 'wave', dist: reduce ? res.path.length - 1 : 0, got: reduce ? 7 : 0 });
+    ord.at = pk.map((_, i) => res.path.findIndex(c => (res.pk[c] || 0) & (1 << i)));
+    ord.quads = lay(res.path.map(id => { const p = G.rc(id); return [X(p[1]), Z(p[0])]; }));
+    pk.forEach((id, i) => { const k = cells[id], s = marks[i]; tint(id, RUSH); s.material.map = badge(pick(EMO[k.k] || EMO.shelf)); s.material.needsUpdate = true; s.position.set(k.x, k.h + .55, k.z); s.visible = !reduce; });
+    planned.material.opacity = reduce ? .4 : 0; if (reduce) ribGeo.setDrawRange(0, ord.quads * 6);
+    picker.position.set(X(3), 0, Z(0)); picker.rotation.y = 0; shownM = -1; hud();
+  }
+  function play(dt, time) {
+    if (!ord.cells.length) return;
+    const tiles = racks[2], steps = ord.path.length - 1;
+    ord.t += dt;
+    if (ord.phase === 'wave') {
+      tiles.visible = true;
+      walkIds.forEach((id, i) => {
+        const u = ord.t / 1.1 * (ord.mx + 3) - (ord.far[id] === undefined ? 99 : ord.far[id]), s = u > 0 && u < 3 ? Math.sin(u / 3 * Math.PI) * .9 : .0001, p = G.rc(id);
+        D.position.set(X(p[1]), .014, Z(p[0])); D.rotation.set(0, 0, 0); D.scale.set(s, 1, s); D.updateMatrix(); tiles.setMatrixAt(i, D.matrix);
+      });
+      tiles.instanceMatrix.needsUpdate = true;
+      if (ord.t > 1.3) { ord.phase = 'lock'; ord.t = 0; tiles.visible = false; hud(); }
+    } else if (ord.phase === 'lock') {
+      planned.material.opacity = Math.min(.4, ord.t / .45 * .4);
+      if (ord.t > .55) { ord.phase = 'walk'; ord.t = 0; }
+    } else if (ord.phase === 'walk') {
+      ord.dist = Math.min(steps, ord.dist + dt * 6.2);
+      const i = Math.min(steps - 1, Math.floor(ord.dist)), f = ord.dist - i, a = G.rc(ord.path[i]), b = G.rc(ord.path[i + 1]);
+      const dx = b[1] - a[1], dz = b[0] - a[0], want = Math.atan2(dx, dz), da = ((want - picker.rotation.y + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      picker.position.set(X(a[1]) + dx * f, Math.abs(Math.sin(time * 11)) * .03, Z(a[0]) + dz * f); picker.rotation.y += da * (1 - Math.exp(-14 * dt));
+      ribGeo.setDrawRange(0, Math.min(ord.quads, Math.floor(ord.dist * SUB)) * 6);
+      ord.cells.forEach((id, n) => { if (!(ord.got & (1 << n)) && ord.dist >= ord.at[n]) { ord.got |= 1 << n; marks[n].visible = false; tint(id, GO); const k = cells[id]; ring.position.set(k.x, k.h + .03, k.z); ringT = 0; } });
+      hud();
+      if (ord.dist >= steps) { ord.phase = 'hold'; ord.t = 0; }
+    } else if (ord.t > 2) newOrder();
+    marks.forEach((s, n) => { if (s.visible && cells[ord.cells[n]]) s.position.y = cells[ord.cells[n]].h + .55 + Math.sin(time * 2.4 + n * 2) * .05; });
+    if (ringT < .8) { ringT += dt; const u = ringT / .8; ring.scale.setScalar(1 + u * 2.2); ring.material.opacity = 1 - u; } else ring.material.opacity = 0;
+  }
+
+  const sel = $('aMap');
+  function sync() {
+    const id = G.mapId(sel && sel.value ? sel.value : 'classic');
+    if (id === cur) return;
+    cur = id; ord.cells = []; build(id); newOrder();
+    const M = G.MAPS.find(m => m.id === id); if (elF) elF.textContent = (M ? M.name : 'Classic') + ' floor';
+  }
+
+  const cam = reduce ? { yaw: -.55, pitch: .8, dist: 26 } : { yaw: -1.5, pitch: 1.25, dist: 40 };
+  let orbit = 0, orbitV = 0, tilt = 0, drag = null, px = 0, py = 0, time = 0, W = 0, H = 0, raf = 0, last = 0, inView = true;
+  stage.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; stage.classList.add('is-drag'); });
+  addEventListener('pointermove', e => {
+    if (drag && e.pointerId === drag.id) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; orbitV = dx * .007; orbit += orbitV; if (e.pointerType === 'mouse') tilt = clamp(tilt + dy * .004, -.28, .32); }
+    else if (e.pointerType === 'mouse') { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; }
+  }, { passive: true });
+  const drop = () => { drag = null; stage.classList.remove('is-drag'); };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+
+  const live = () => !home.hidden && !d.hidden && inView;
+  function frame(now) {
+    raf = 0;
+    if (!live()) { last = 0; return; }
+    const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; time += dt;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (w < 40 || h < 40) { raf = requestAnimationFrame(frame); return; }
+    if (w !== W || h !== H) { W = w; H = h; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    sync(); grow(dt); if (!reduce) play(dt, time);
+    if (!drag) { orbit += orbitV; orbitV *= Math.pow(.04, dt); orbit *= Math.pow(.75, dt); tilt *= Math.pow(.6, dt); }
+    const sc = clamp((scrollY || 0) / Math.max(1, innerHeight * .7), 0, 1), e = reduce ? 1 : 1 - Math.exp(-dt * 3);
+    cam.yaw += (-.55 + Math.sin(time * .2) * .12 + px * .2 + orbit + sc * .5 - cam.yaw) * e;
+    cam.pitch += (clamp(.8 - py * .08 + tilt - sc * .2, .42, 1.25) - cam.pitch) * e;
+    cam.dist += (Math.max(23, 28.5 / (W / H)) * (1 - sc * .14) - cam.dist) * e;
+    const cp = Math.cos(cam.pitch);
+    camera.position.set(cam.dist * cp * Math.sin(cam.yaw), .2 + cam.dist * Math.sin(cam.pitch), .3 + cam.dist * cp * Math.cos(cam.yaw)); camera.lookAt(0, .2, .3);
+    hub.intensity = 12 + 4 * Math.sin(time * 3);
+    renderer.render(scene, camera);
+    home.classList.add('hz-3d');
+    if (!reduce) raf = requestAnimationFrame(frame);
+  }
+  const kick = () => { if (!raf && live()) raf = requestAnimationFrame(frame); };
+  if (sel) sel.addEventListener('change', kick);
+  try { const mo = new MutationObserver(kick); mo.observe(home, { attributes: true, attributeFilter: ['hidden'] }); if ($('arcForm')) mo.observe($('arcForm'), { attributes: true, attributeFilter: ['hidden'] }); } catch (e) {}
+  if (window.IntersectionObserver) new IntersectionObserver(es => { inView = !!es[es.length - 1].isIntersecting; kick(); }).observe(stage);
+  d.addEventListener('visibilitychange', kick); addEventListener('resize', kick); addEventListener('pageshow', kick);
+  kick();
+}
+</script>
 </body>
 </html>

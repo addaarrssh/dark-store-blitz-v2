@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Adarsh Sahu (@addaarrssh). All rights reserved. */
 /* DARK STORE BLITZ - arcade.js : the home screen and the casual modes (solo vs AI, friends + AI rooms).
    The live event is untouched: "Join live event" opens the old join form. Casual games feed the SAME phone screen
    (player.js) through a small connection adapter, so stocking, walking, hand-in, results and the podium look identical.
@@ -31,10 +32,16 @@
     cur = null; V = null; barHtml = '';
     var b = $('arcBar'); if (b) { b.innerHTML = ''; b.hidden = true; }
   }
+  function mapName(id) { var M = (window.Game && window.Game.MAPS) || [], i; for (i = 0; i < M.length; i++) if (M[i].id === id) return M[i].name; return ''; }
   function fillForm() {
-    var p = prefStore.get() || {}, sel = $('aSize'), i, h = '';
+    var p = prefStore.get() || {}, sel = $('aSize'), ms = $('aMap'), M = (window.Game && window.Game.MAPS) || [], i, h = '';
     if (!sel.options.length) { for (i = 2; i <= 20; i++) h += '<option value="' + i + '">' + i + ' teams</option>'; sel.innerHTML = h; }
     sel.value = String(p.size || 8);
+    if (ms) {                         // the warehouses come from game.js, so the menu can never offer one the rules do not know
+      if (!ms.options.length) ms.innerHTML = M.map(function (x) { return '<option value="' + esc(x.id) + '" data-h="' + esc(x.note) + '">' + esc(x.name) + '</option>'; }).join('');
+      ms.value = p.map || 'classic';
+      if (ms.selectedIndex < 0) ms.selectedIndex = 0;
+    }
     if (p.diff) $('aDiff').value = p.diff;
     if (p.rounds) $('aRounds').value = String(p.rounds);
     if (p.layoutSecs) $('aLayout').value = String(p.layoutSecs);
@@ -59,7 +66,8 @@
   }
   function settings() {
     var s = { name: $('aName').value.replace(/\s+/g, ' ').trim(), size: Number($('aSize').value), diff: $('aDiff').value,
-              rounds: Number($('aRounds').value), layoutSecs: Number($('aLayout').value), auto: $('aAuto').checked };
+              rounds: Number($('aRounds').value), layoutSecs: Number($('aLayout').value), auto: $('aAuto').checked,
+              map: ($('aMap') && $('aMap').value) || 'classic' };
     prefStore.set(s);
     return s;
   }
@@ -97,7 +105,7 @@
   function startSolo(s) {
     if (!nameOk(s)) return;
     loadEngine().then(function (E) {
-      var m = new E.Match({ size: s.size, diff: s.diff, rounds: s.rounds, layoutSecs: s.layoutSecs, auto: s.auto, offline: true });
+      var m = new E.Match({ size: s.size, diff: s.diff, rounds: s.rounds, layoutSecs: s.layoutSecs, auto: s.auto, map: s.map, offline: true });
       var t = m.addHuman(s.name);
       if (typeof t === 'string') return note(t);
       m.start();
@@ -142,7 +150,7 @@
   function createRoom(s) {
     if (!nameOk(s)) return;
     $('aGo').disabled = true;
-    K.post({ a: 'rcreate', name: s.name, size: s.size, diff: s.diff, rounds: s.rounds, layoutSecs: s.layoutSecs, auto: s.auto }).then(function (r) {
+    K.post({ a: 'rcreate', name: s.name, size: s.size, diff: s.diff, rounds: s.rounds, layoutSecs: s.layoutSecs, auto: s.auto, map: s.map }).then(function (r) {
       $('aGo').disabled = false;
       if (!r.ok || !r.k) return note(r.err || 'That did not work. Try again.');
       enterRoom(r);
@@ -168,7 +176,8 @@
     if (!a || !cur) { b.hidden = true; return; }
     var ph = V.phase, h = '', left = a.nextAt ? Math.max(0, Math.ceil((a.nextAt - K.serverNow()) / 1000)) : 0, lastOne = a.done >= a.rounds;
     h += '<p class="arc-head"><span>' + (a.offline ? '🤖 Solo vs AI' : 'Room <b class="arc-code">' + esc(a.code) + '</b>') + '</span>' +
-      '<span class="arc-meta">' + a.size + ' teams · ' + esc(cap(a.diff)) + ' AI · ' + a.rounds + ' orders</span></p>';
+      '<span class="arc-meta">' + a.size + ' teams · ' + esc(cap(a.diff)) + ' AI · ' + a.rounds + ' orders' +
+      (a.map && a.map !== 'classic' ? ' · ' + esc(mapName(a.map)) + ' floor' : '') + '</span></p>';
     if (ph === 'lobby') {
       h += '<p class="arc-people">👥 ' + a.humans.map(esc).join(', ') + (a.bots ? ' <em>+ ' + a.bots + ' AI ' + (a.bots === 1 ? 'team' : 'teams') + '</em>' : '') + '</p>';
       if (!a.offline) h += '<p class="tip">Friends open <b>' + esc(location.host) + '</b>, pick “Play with friends” and type <b>' + esc(a.code) + '</b>.</p>';

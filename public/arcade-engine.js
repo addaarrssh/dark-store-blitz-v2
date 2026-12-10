@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Adarsh Sahu (@addaarrssh). All rights reserved. */
 /* DARK STORE BLITZ - arcade-engine.js : a self-contained match for the casual modes (solo vs AI, friends + AI rooms).
    Runs in the browser (solo, offline) AND on the server (rooms.js). It never touches the live competition.
    Orders are GENERATED here (never rounds.js / ROUNDS_B64). Scoring uses the shared rules in game.js.
@@ -72,15 +73,23 @@
   }
 
   // ---------- AI store layouts ----------
-  var PLACE = [], r0, c0, id0;
-  for (r0 = 0; r0 < 10; r0++) for (c0 = 1; c0 <= 10; c0++) { id0 = Game.cid(r0, c0); if (Game.placeable(id0)) PLACE.push(id0); }
-  function dist(id) {
-    var best = 999;
-    Game.spots(id, null).forEach(function (s) { var p = Game.pathTo(Game.START, s, null); if (p && p.length < best) best = p.length; });
-    return best;
+  // Every warehouse (MAPS in game.js) has its own squares to stock. They are worked out once per warehouse, always with the
+  // warehouse named: this file also runs in the browser, where game.js may be showing another one.
+  var FLOORS = {};
+  function floorOf(map) {
+    map = Game.mapId(map);
+    if (FLOORS[map]) return FLOORS[map];
+    var rule = { map: map }, place = [], far = {}, r, c, id;
+    for (r = 0; r < 10; r++) for (c = 1; c <= 10; c++) { id = Game.cid(r, c); if (Game.placeable(id, map)) place.push(id); }
+    place.forEach(function (cell) {
+      var best = 999;
+      Game.spots(cell, rule).forEach(function (s) { var p = Game.pathTo(Game.START, s, rule); if (p && p.length < best) best = p.length; });
+      far[cell] = best;
+    });
+    var shelves = place.filter(function (cell) { var k = Game.kindOf(cell, map); return k === 'shelf' || k === 'spare'; })
+      .sort(function (a, b) { return far[a] - far[b] || (a < b ? -1 : 1); });
+    return (FLOORS[map] = { place: place, shelves: shelves });
   }
-  var SHELVES = PLACE.filter(function (id) { var k = Game.kindOf(id); return k === 'shelf' || k === 'spare'; })
-    .sort(function (a, b) { return dist(a) - dist(b) || (a < b ? -1 : 1); });
   function levelFor(p, rand) {
     var t = Game.product(p).tag;
     if (t === 'HEAVY') return 'B';
@@ -88,22 +97,22 @@
     return ['B', 'M', 'T'][Math.floor(rand() * 3)];
   }
   // A rule-abiding store: best sellers (low product numbers) nearest to START. mess 0..1 shuffles that order.
-  function goodLayout(rand, mess) {
-    var L = {}, cold = [15, 17, 24], chem = [13, 16, 22], rest = [], p, i;
+  function goodLayout(rand, mess, map) {
+    var SH = floorOf(map).shelves, L = {}, cold = [15, 17, 24], chem = [13, 16, 22], rest = [], p, i;
     shuffle(['J1', 'J2', 'J3'], rand).forEach(function (id, n) { L[id] = { p: cold[n], l: levelFor(cold[n], rand) }; });
     shuffle(['J8', 'J9', 'J10'], rand).forEach(function (id, n) { L[id] = { p: chem[n], l: levelFor(chem[n], rand) }; });
     for (p = 1; p <= 24; p++) if (cold.indexOf(p) < 0 && chem.indexOf(p) < 0) rest.push(p);
     var swaps = Math.round((mess || 0) * rest.length);
     for (i = 0; i < swaps; i++) { var a = Math.floor(rand() * rest.length), b = Math.floor(rand() * rest.length), x = rest[a]; rest[a] = rest[b]; rest[b] = x; }
-    rest.forEach(function (q, n) { L[SHELVES[n]] = { p: q, l: levelFor(q, rand) }; });
+    rest.forEach(function (q, n) { L[SH[n]] = { p: q, l: levelFor(q, rand) }; });
     var e = Game.where(L, 6), at = Game.where(L, 9);
     if (e && at && adjacent(e, at)) {
-      for (i = rest.length; i < SHELVES.length; i++) if (!adjacent(e, SHELVES[i])) { L[SHELVES[i]] = L[at]; delete L[at]; break; }
+      for (i = rest.length; i < SH.length; i++) if (!adjacent(e, SH[i])) { L[SH[i]] = L[at]; delete L[at]; break; }
     }
     return L;
   }
-  function randomLayout(rand) {
-    var L = {}, cells = shuffle(PLACE.slice(), rand);
+  function randomLayout(rand, map) {
+    var L = {}, cells = shuffle(floorOf(map).place.slice(), rand);
     for (var p = 1; p <= 24; p++) L[cells[p - 1]] = { p: p, l: ['B', 'M', 'T'][Math.floor(rand() * 3)] };
     return L;
   }
@@ -189,8 +198,8 @@
     return list.pop();
   }
   // With a set: themed orders, best sellers ordered more often. Without one: the original uniform orders, unchanged.
-  function makeRounds(n, rand, secs, set) {
-    var out = [], from = Math.max(1, Math.ceil(n * 0.6)), all = [], i, p;
+  function makeRounds(n, rand, secs, set, map) {
+    var out = [], from = Math.max(1, Math.ceil(n * 0.6)), all = [], where = Game.mapId(map), i, p;
     for (p = 1; p <= 24; p++) all.push(p);
     var themes = set ? shuffle(THEMES.slice(), rand) : null, ti = 0;
     function themed(size) {
@@ -212,7 +221,8 @@
       var k = 3 + Math.floor(rand() * (i < n / 2 ? 2 : 3));
       var o = set ? themed(k) : null;
       var R = { id: 'a' + (i + 1), stage: i >= from ? 3 : 2, label: 'Order ' + (i + 1), title: o ? o.title : TITLES[i % TITLES.length],
-                items: o ? o.items : shuffle(all.slice(), rand).slice(0, k).sort(function (a, b) { return a - b; }), secs: secs };
+                items: o ? o.items : shuffle(all.slice(), rand).slice(0, k).sort(function (a, b) { return a - b; }), secs: secs,
+                map: where };                 // the warehouse this order is walked in: routing in game.js reads it from here
       if (R.stage === 3) {
         var c = CRISES[Math.floor(rand() * CRISES.length)];
         if (c.oneWay) R.oneWay = true;
@@ -242,9 +252,17 @@
     this.seed = clampInt(o.seed, 1, 2147483646, 1 + Math.floor(Math.random() * 2147483645));
     this.rand = rng(this.seed);
     // every match stocks 24 products drawn from the pool. pack:'classic' keeps the original 24.
+    this.map = Game.mapId(o.map);                 // which warehouse (MAPS in game.js). Anything unknown is the classic one.
     this.set = o.pack === 'classic' ? null : pickSet(this.rand, this.seed);
-    this.setView = this.set ? { id: this.set.id, products: this.set.products, apart: this.set.apart } : null;
-    this.rounds = makeRounds(clampInt(o.rounds, 1, 16, 5), this.rand, this.orderSecs, this.set);
+    if (this.set) this.set.map = this.map;
+    // what layout penalties are judged on: the products of the match and its warehouse
+    this.zone = this.set || (this.map === 'classic' ? null : { map: this.map });
+    // The phones learn the warehouse when Round 1 starts. In the lobby they get the products only: the how-to demo
+    // on the lobby screen is drawn on the classic floor.
+    this.setLobby = this.set ? { id: this.set.id, products: this.set.products, apart: this.set.apart } : null;
+    this.setView = this.set ? { id: this.set.id, products: this.set.products, apart: this.set.apart, map: this.map }
+                 : this.zone ? { id: 'm-' + this.map, map: this.map } : null;
+    this.rounds = makeRounds(clampInt(o.rounds, 1, 16, 5), this.rand, this.orderSecs, this.set, this.map);
     this.teams = []; this.phase = 'lobby'; this.ri = -1; this.endsAt = 0; this.startedAt = 0; this.nextAt = 0;
     this.done = []; this.hunt = {}; this.ver = 1; this.hostId = ''; this.bestC = {}; this.rush = false; this.finalAt = 0; this.n = 0;
   }
@@ -275,7 +293,7 @@
       do { nm = names[i % names.length] + (i >= names.length ? ' ' + (Math.floor(i / names.length) + 1) : '') + ' 🤖'; i++; } while (used[nm.toLowerCase()]);
       used[nm.toLowerCase()] = 1;
       this.teams.push({ id: 'b' + (++this.n), name: nm, human: false, res: {}, adj: [], due: 0, miss: false,
-                        layout: d.layout === 'random' ? randomLayout(this.rand) : goodLayout(this.rand, d.mess) });
+                        layout: d.layout === 'random' ? randomLayout(this.rand, this.map) : goodLayout(this.rand, d.mess, this.map) });
     }
   };
 
@@ -368,7 +386,7 @@
   P.totals = function (t) {
     var p = 0, m = 0, bty = 0, id, pen = 0;
     for (id in t.res) if (Object.prototype.hasOwnProperty.call(t.res, id)) { p += this.orderPts(t.res[id]); m += t.res[id].meters; bty += this.bountyOf(t, id); }
-    var penList = this.started() ? Game.penalties(t.layout, this.set) : [];
+    var penList = this.started() ? Game.penalties(t.layout, this.zone) : [];
     penList.forEach(function (x) { pen += x.pts; });
     return { pts: p + bty - pen, meters: m, pen: pen, penList: penList, bounty: bty };
   };
@@ -387,7 +405,7 @@
     if (a === 'place' || a === 'remove') {
       if (this.phase !== 'layout') return this.phase === 'lobby' ? 'Round 1 has not started yet.' : 'Layouts are locked.';
       var cell = b.cell;
-      if (!Game.validCell(cell) || !Game.placeable(cell)) return 'That square cannot hold a product.';
+      if (!Game.validCell(cell) || !Game.placeable(cell, this.map)) return 'That square cannot hold a product.';
       if (a === 'remove') { if (t.layout[cell]) { delete t.layout[cell]; this.touch(); } return ''; }
       var p = b.p, l = b.l;
       if (typeof p !== 'number' || !Number.isInteger(p) || p < 1 || p > 24 || (l !== 'T' && l !== 'M' && l !== 'B')) return 'Pick a product and a level.';
@@ -441,7 +459,7 @@
     var humans = this.humans(), host = this.find(this.hostId);
     return {
       ok: true, now: this.now(), phase: this.phase, endsAt: this.endsAt, pausedLeft: 0, timer: true, demo: false, msg: null,
-      ri: this.ri, roundCount: this.rounds.length, podium: fin ? 3 : 0, round: R, sa: R ? this.startedAt : 0, sales: this.set ? this.set.sold : null, set: this.setView,
+      ri: this.ri, roundCount: this.rounds.length, podium: fin ? 3 : 0, round: R, sa: R ? this.startedAt : 0, sales: this.set ? this.set.sold : null, set: this.phase === 'lobby' ? this.setLobby : this.setView,
       team: { name: t.name, layout: lay, pts: tot.pts, meters: tot.meters, pen: tot.pen, penList: tot.penList, adj: [],
               rank: showRank ? rank : null, top3: false, devices: 1, bounty: tot.bounty },
       mine: r ? { meters: r.meters, score: r.score, bonus: r.bonus, perfect: r.perfect, mode: r.mode, route: r.route, route2: r.route2 } : null,
@@ -454,7 +472,7 @@
       duel: null,
       arc: { code: this.code, offline: this.offline, host: t.id === this.hostId, hostName: host ? host.name : '',
              humans: humans.map(function (h) { return h.name; }), size: this.size, bots: Math.max(0, this.size - humans.length),
-             diff: this.diff, rounds: this.rounds.length, done: this.done.length, auto: this.auto, nextAt: this.nextAt,
+             diff: this.diff, map: this.map, rounds: this.rounds.length, done: this.done.length, auto: this.auto, nextAt: this.nextAt,
              submitted: R ? this.teams.filter(function (x) { return x.res[R.id]; }).length : 0 }
     };
   };

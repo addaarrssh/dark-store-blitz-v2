@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Adarsh Sahu (@addaarrssh). All rights reserved.
 // DARK STORE BLITZ - casual rooms (friends + AI). Completely separate from the live competition in server.js:
 // its own Map, its own keys (they start with "r"), its own clock, nothing saved to disk. It never reads S,
 // blitz-save.json, HOST_PIN or ROUNDS_B64. Rooms close by themselves when idle or finished (Render free tier).
@@ -48,7 +49,8 @@ function act(b, ip) {
     if (mine >= PER_ADDRESS) return fail('This phone already has ' + mine + ' open rooms. Finish one first.');
     const code = rooms.size < MAX_ROOMS ? newCode() : null;
     if (!code) return fail('The server is busy. Try again in a few minutes, or play solo.');
-    const m = new Arcade.Match({ code, size: b.size, diff: b.diff, rounds: b.rounds, layoutSecs: b.layoutSecs, orderSecs: b.orderSecs, auto: b.auto !== false, pack: b.pack === 'classic' ? 'classic' : undefined });
+    const m = new Arcade.Match({ code, size: b.size, diff: b.diff, rounds: b.rounds, layoutSecs: b.layoutSecs, orderSecs: b.orderSecs, auto: b.auto !== false,
+                                 pack: b.pack === 'classic' ? 'classic' : undefined, map: b.map });      // map: the warehouse (the engine falls back to classic)
     const room = { code, m, ip, last: Date.now(), keys: new Set() };
     const out = enter(room, b.name);
     if (JSON.parse(out).ok) rooms.set(code, room);

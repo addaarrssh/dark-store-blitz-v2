@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Adarsh Sahu (@addaarrssh). All rights reserved.
 // DARK STORE BLITZ - the rules of the game, in one place.
 // The server (Node) and every screen (browser) load THIS file, so they can never disagree.
 // It holds no secrets: upcoming orders and sales figures live in rounds.js, which only the server reads.
@@ -29,10 +30,26 @@
 
   // ---------- the map ----------
   // r is 0..9 (rows A..J), c is 1..10. A cell id is a string like "B6".
-  function kind(r, c) {
+  // Casual matches (solo / friends) can pick a warehouse. Row A (counter, START, dock), the walkways B and I, aisle 6 and
+  // the back wall J (cold, spare, gap, chemicals) are the same in all of them; only the racking in rows C to H differs:
+  //   '#' shelf   '.' walkway   'x' closed.   The live event never names a warehouse, so it always plays "classic".
+  var MAPS = [
+    { id: 'classic', name: 'Classic', note: 'Three long aisles' },
+    { id: 'crossroads', name: 'Crossroads', note: 'A cross-aisle cuts the racks at row E' },
+    { id: 'galley', name: 'Galley', note: 'Racks run left to right' }
+  ];
+  var MAP_ROWS = {
+    crossroads: ['x#.##.##.x', 'x#.##.##.x', 'x........x', 'x#.##.##.x', 'x#.##.##.x', 'xx.xx.xx.x'],
+    galley: ['.####.###.', '..........', '.####.###.', '..........', '.###..###.', '..........']
+  };
+  var CURMAP = 'classic';                 // the warehouse this screen shows. Set by use() in the browser; never on the game server.
+  function mapId(x) { return typeof x === 'string' && Object.prototype.hasOwnProperty.call(MAP_ROWS, x) ? x : 'classic'; }
+  function kind(r, c, map) {              // map: a warehouse id. Left out (or not text): the warehouse this screen shows.
+    var rows = MAP_ROWS[typeof map === 'string' ? mapId(map) : CURMAP], ch;
     if (r === 0) return c === 3 ? 'start' : c < 3 ? 'counter' : 'dock';
     if (r === 1 || r === 8) return 'walk';
     if (r === 9) return c <= 3 ? 'cold' : c <= 6 ? 'spare' : c === 7 ? 'gap' : 'chem';
+    if (rows) { ch = rows[r - 2].charAt(c - 1); return ch === '#' ? 'shelf' : ch === '.' ? 'walk' : 'closed'; }
     if (c === 3 || c === 6 || c === 9) return 'walk';
     if (r <= 5 && (c === 2 || c === 4 || c === 5 || c === 7 || c === 8)) return 'shelf';
     return 'closed';
@@ -40,8 +57,8 @@
   function cid(r, c) { return ROWS.charAt(r) + c; }
   function rc(s) { return [ROWS.indexOf(s.charAt(0)), Number(s.slice(1))]; }
   function validCell(s) { return typeof s === 'string' && /^[A-J](10|[1-9])$/.test(s); }
-  function kindOf(id) { var q = rc(id); return kind(q[0], q[1]); }
-  function placeable(id) { var k = kindOf(id); return k === 'shelf' || k === 'spare' || k === 'cold' || k === 'chem'; }
+  function kindOf(id, map) { var q = rc(id); return kind(q[0], q[1], map); }
+  function placeable(id, map) { var k = kindOf(id, map); return k === 'shelf' || k === 'spare' || k === 'cold' || k === 'chem'; }
 
   // A "rule" is the round being played (or null). It may carry:
   //   oneWay: true          aisle 6 can only be walked downward
@@ -49,7 +66,7 @@
   function isBlocked(rule, id) { return !!(rule && rule.blocked && rule.blocked.indexOf(id) >= 0); }
   function walk(r, c, rule) {
     if (r < 0 || r > 9 || c < 1 || c > 10) return false;
-    var k = kind(r, c);
+    var k = kind(r, c, rule && rule.map);       // a casual round names its warehouse; a live round never does
     return (k === 'walk' || k === 'start') && !isBlocked(rule, cid(r, c));
   }
   function steps(cell, rule) {            // walkway squares you may step to from here
@@ -72,7 +89,10 @@
   // The live event never has a set, so there everything is the classic list above, exactly as before.
   // use(set) is for the browser only (one match per screen). The server always passes the set as an argument.
   var CUR = null;
-  function use(set) { CUR = set && set.products && set.products.length === PRODUCTS.length ? set : null; }
+  function use(set) {
+    CUR = set && set.products && set.products.length === PRODUCTS.length ? set : null;
+    CURMAP = mapId(set && set.map);       // a set may also name the warehouse of the match (with or without its own products)
+  }
   function current() { return CUR; }
   function list(set) { set = set && set.products ? set : CUR; return set ? set.products : PRODUCTS; }
   function apart(set) { set = set && set.products ? set : CUR; return set ? (set.apart || null) : [6, 9]; }
@@ -165,7 +185,7 @@
   function penalties(layout, set) {       // [{pts, why}] for one team's layout. set: the products of a casual match, or nothing
     var L = list(set), classic = L === PRODUCTS, pair = apart(set), out = [], cell, it, k, p, food;
     for (cell in layout) {
-      it = layout[cell]; k = kindOf(cell); p = L[it.p - 1];
+      it = layout[cell]; k = kindOf(cell, set && set.map); p = L[it.p - 1];
       if (!p) continue;
       food = classic ? NOT_FOOD.indexOf(it.p) < 0 : p.food !== false;
       if (p.tag === 'COLD' && k !== 'cold') out.push({ pts: PENALTY.cold, why: p.name + ' is cold but not in J1 to J3' });
@@ -244,6 +264,7 @@
     kind: kind, kindOf: kindOf, cid: cid, rc: rc, validCell: validCell, placeable: placeable, isBlocked: isBlocked, walk: walk,
     steps: steps, spots: spots, where: where, product: product, pathTo: pathTo, pickedOf: pickedOf, missing: missing, isDone: isDone,
     solve: solve, checkRoute: checkRoute, penalties: penalties, pts: pts, cartMeters: cartMeters, cartPts: cartPts, tripsOf: tripsOf,
-    scoreSubmission: scoreSubmission, bestFor: bestFor, use: use, current: current, list: list, apart: apart
+    scoreSubmission: scoreSubmission, bestFor: bestFor, use: use, current: current, list: list, apart: apart,
+    MAPS: MAPS, mapId: mapId, mapNow: function () { return CURMAP; }
   };
 });
